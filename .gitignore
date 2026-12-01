@@ -1,0 +1,39 @@
+# Gradle / Android build outputs
+.gradle/
+build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Local machine configuration
+local.properties
+
+# Signing material - never commit
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# IDEs and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
