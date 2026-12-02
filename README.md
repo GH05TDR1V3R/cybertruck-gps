@@ -51,12 +51,12 @@
 
 ## Download
 
-Get the latest APK from the **[Releases page → Latest](https://github.com/GH05TDR1V3R/cybertruck-gps/releases/latest)** (`cybertruck-gps-1.4.0.apk`).
+Get the latest APK from the **[Releases page → Latest](https://github.com/GH05TDR1V3R/cybertruck-gps/releases/latest)** (`cybertruck-gps-1.5.0.apk`).
 
 1. Download the APK on your Android phone.
 2. Allow *Install unknown apps* for the app you used to download it (browser or file manager).
 3. Open the file, tap **Install** and grant the location permission on first start.
-4. Optional: check the file with `sha256sum cybertruck-gps-1.4.0.apk` against the checksum in the release notes.
+4. Optional: check the file with `sha256sum cybertruck-gps-1.5.0.apk` against the checksum in the release notes.
 
 The release notes of every version say how its APK was signed. Builds called **debug** use the application ID `io.github.gh05tdr1v3r.cybertruckgps.debug` and are test builds. Older versions (1.1.0, 1.3.1) stay on the [Releases page](https://github.com/GH05TDR1V3R/cybertruck-gps/releases) for reference. To build the app yourself, see [Build from source](#build-from-source).
 
@@ -64,35 +64,38 @@ The release notes of every version say how its APK was signed. Builds called **d
 
 ## Screenshots
 
-The UI is in Spanish. These screenshots come from the same web UI running in headless Chrome with a **simulated GPS** that drives along a public motorway in Spain. The speed-camera, section-control and traffic-jam cards use **illustrative mocked data** (Overpass and DGT responses were injected), because those live services are not reachable from the test machine. In the app that data comes from OpenStreetMap and the DGT.
+The UI is in Spanish. These screenshots come from the same web UI running in headless Chrome with a **simulated GPS** that drives along a public motorway in Spain. Some cards (speed limit, cameras, itinerary) use **illustrative mocked data** (Overpass and DGT responses were injected), because those live services are not reachable from the test machine. In the app that data comes from OpenStreetMap and the DGT.
 
-| Menu | Route overview (OSRM, car) | Speed-camera alert* |
+| Menu | Route overview (OSRM, car) | Speed-limit sign* |
 |---|---|---|
-| ![Menu](docs/images/releases/v1.4.0/v1.4.0-menu.png) | ![Route](docs/images/releases/v1.4.0/v1.4.0-route-panel.png) | ![Camera](docs/images/releases/v1.4.0/v1.4.0-camera-alert.png) |
+| ![Menu](docs/images/releases/v1.5.0/v1.5.0-menu.png) | ![Route](docs/images/releases/v1.5.0/v1.5.0-route-panel.png) | ![Limit](docs/images/releases/v1.5.0/v1.5.0-speed-limit.png) |
 
-| Section control* | Traffic jam ahead* |
+| Itinerary* | Driving view* |
 |---|---|
-| ![Section control](docs/images/releases/v1.4.0/v1.4.0-section-control.png) | ![Traffic ahead](docs/images/releases/v1.4.0/v1.4.0-traffic-ahead.png) |
+| ![Itinerary](docs/images/releases/v1.5.0/v1.5.0-itinerary.png) | ![Driving](docs/images/releases/v1.5.0/v1.5.0-drive.png) |
 
-\*Mocked data, for illustration. Version infographics: [1.3.1](docs/images/releases/v1.3.1/v1.3.1-infographic.png) · [1.4.0](docs/images/releases/v1.4.0/v1.4.0-infographic.png).
+\*The speed-limit, camera and itinerary screenshots use illustrative mocked data. Version infographics: [1.5.0](docs/images/releases/v1.5.0/v1.5.0-infographic.png) · [1.4.0](docs/images/releases/v1.4.0/v1.4.0-infographic.png) · [1.3.1](docs/images/releases/v1.3.1/v1.3.1-infographic.png).
 
 ## Features
 
 - **Live GPS navigation** from the phone's real location. There is no simulated driving and no fake data.
+- **Itinerary** of upcoming turns, opened from the manoeuvre sign.
+- **Optional lock** of typing and settings above 10 km/h.
+- **On-map POI** while driving, for the categories you choose.
 - **Driving view for big thumbs**: a menu with large tiles, a clean map above 8 km/h, a big speed bubble, a bottom card with speed, distance and arrival, and automatic zoom by speed (city, road, motorway) with a manual lock.
 - **OpenStreetMap map** with a client-side *neon* filter or the standard OSM look, heading-up or north-up, an optional 3D tilted view and a mirrored *windscreen HUD* mode.
-- **Destination search** with Nominatim (type, or use the keyboard's dictation), recent destinations and a few quick-pick logistics hubs.
+- **Destination search** with Nominatim (type, or use the keyboard's dictation), recent destinations and **My places** stored only on this phone.
 - **Turn-by-turn guidance** in Spanish, on screen and spoken (Android TextToSpeech, with an optional low-pitch "robot" voice). The interface itself is available in Spanish, English, French, German and Italian.
 - **Lane and signpost panel**: a big exit/roundabout sign with lane arrows and destinations, shown from a configurable distance before the manoeuvre.
 - **Two routing engines**:
   - **OSRM**, the default. Car profile, no key needed, with a visible *"not a truck route"* warning, up to 3 alternatives and intermediate stops.
   - **OpenRouteService `driving-hgv`**. Uses your vehicle's height, weight, length, width and hazmat flag, and needs your own free API key.
 - **Off-route detection** with automatic rerouting.
-- **Places for truck drivers** (OpenStreetMap through Overpass): truck fuel, service areas, rest areas, truck parking, secured parking, showers, truck wash, repair, tyres, weighbridges, vehicle inspection, motels, wineries, bottling plants, wholesale markets, distribution centres, logistics, transport companies, freight forwarders, ports, customs and intermodal terminals. With an active route they are sorted by distance still to drive, and *next services* shows what is coming up.
+- **My places**, saved only on the device, plus **places for truck drivers** (OpenStreetMap through Overpass): truck fuel, service areas, rest areas, truck parking, secured parking, showers, truck wash, repair, tyres, weighbridges, vehicle inspection, motels, wineries, bottling plants, wholesale markets, distribution centres, logistics, transport companies, freight forwarders, ports, customs and intermodal terminals. With an active route they are sorted by distance still to drive, and *next services* shows what is coming up.
 - **Speed-camera alerts** from OpenStreetMap `highway=speed_camera`, plus the official **DGT** camera list in Spain, with sound and voice warnings.
 - **Section control** (Spain, DGT): live average speed between the start and end camera of a monitored section.
 - **Traffic ahead on your route** (Spain, DGT DATEX II): jams, closures, accidents and roadworks with distance, queue length, estimated minutes and cause, also spoken.
-- **Speeding warning** based on your own truck maximum speed (default 90 km/h). Road speed limits are **not** shown with the default router (see [Limitations](#limitations)).
+- **Road speed limits from OpenStreetMap** (`maxspeed`, and `maxspeed:hgv` when mapped). The sign shows "?" when unknown. The speeding warning uses the lower of the road limit and your truck maximum (default 90 km/h).
 - **Driving-time assistant** that counts continuous driving from real speed and reminds you of the 4h30 guideline. It is not a tachograph.
 - **Real status values**: GPS accuracy, battery level from Android, and a clock. Anything unknown shows `--` or is hidden.
 - **Small and private**: under 1 MB, three permissions, no analytics and no ads.
@@ -102,7 +105,7 @@ The UI is in Spanish. These screenshots come from the same web UI running in hea
 ```mermaid
 flowchart LR
   subgraph Android app
-    A[MainActivity<br/>hardened WebView] -- "window.AndroidGps" --> B[GpsBridge<br/>GPS · TTS · battery]
+    A[MainActivity<br/>hardened WebView] -- "window.AndroidGps" --> B[GpsBridge<br/>GPS · TTS · battery · audio focus]
     A --> C["Local web UI<br/>file:///android_asset/offline.html"]
   end
   C -- tiles --> D[(tile.openstreetmap.org)]
@@ -241,12 +244,12 @@ Please read this before using the app on the road.
 
 - **OSRM routes are car routes.** They can send a truck under low bridges, over weight-limited bridges, through HGV bans or into streets that are too narrow.
 - **OpenRouteService truck routing** is only as good as the OSM tags (`maxheight`, `maxweight`, `hgv=no` and so on), which are incomplete in many places.
-- **Speed limits are not shown with the default router.** The code asks the public OSRM demo server for `maxspeed` annotations, but that server answers HTTP 400 and the app falls back to a route without them. The limit sign therefore stays hidden, and the speeding warning uses only your truck maximum speed. Camera alerts show the camera's own `maxspeed` when it has one.
-- **DGT data (Spain)** comes from public DATEX II feeds that may be slow, unavailable or change format. Its CORS behaviour from the WebView has not been verified on a device, and the feeds could not be reached from the test machine. If they fail, the app simply shows no DGT cameras or incidents.
+- **OpenStreetMap speed limits** are only as good as the tags. Many roads have no `maxspeed` (the sign then shows "?"), and `maxspeed:hgv` is often missing. Camera alerts still show the camera's own limit when it has one.
+- **DGT data (Spain)** comes from public DATEX II feeds that may be slow, unavailable or change format. The Android host now downloads those files itself (no CORS). The feeds could not be reached from the test machine, so the proxy is untested against a live DGT response. If they fail, the app shows no DGT cameras or incidents.
 - **Speed-camera data** is community-made (OSM) or official (DGT) but may be missing, outdated or wrong, and mobile cameras are not included.
 - **Public servers:** the OSRM demo server, the OSM tile server, Nominatim and Overpass are free community services with usage limits and no uptime guarantee. For heavy use, run your own or use a commercial provider.
 - **No offline maps.** Tiles and routes need a data connection; the WebView only caches what you have already seen.
-- **Voice** is the Android text-to-speech engine. Some interface hooks (audio ducking, speech-recognition button, TTS language) are prepared in the JavaScript but not implemented in the Java bridge yet, so they do nothing.
+- **Voice** is the Android text-to-speech engine. Audio focus (ducking other apps) and silence during a call are implemented in the Java bridge. Recorded voice clips are not included until their licence is confirmed. A native speech-recognition button is still not implemented; while moving, the lock falls back to the keyboard's dictation key.
 - **The driving-time assistant** has no legal value, does not replace the tachograph, and resets when the app is closed.
 - **Turn instructions** for OSRM are generated in Spanish from OSRM maneuver types, so wording may sometimes be generic.
 - **Device testing:** this build has been compiled and its UI tested in headless Chrome with a simulated GPS. It has **not** been verified on physical devices.
@@ -297,7 +300,7 @@ cybertruck-gps/
 │       │   ├── css/                # neon theme + app styles
 │       │   ├── fonts/              # self-hosted fonts + OFL licenses
 │       │   ├── vendor/leaflet/     # Leaflet 1.9.4 + license
-│       │   └── js/                 # config, i18n, native, audio, routing, signs, camera, cameras, dgt, pois, geocode, driving-timer, app
+│       │   └── js/                 # config, i18n, native, audio, routing, signs, camera, cameras, dgt, speedlimit, pois, geocode, driving-timer, app
 │       └── res/                    # adaptive icon (all densities), theme, network security config
 ├── docs/                           # user guide, architecture, images, screenshots
 ├── keystore.properties.example

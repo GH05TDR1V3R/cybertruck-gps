@@ -13,8 +13,9 @@
 'use strict';
 
 (function () {
-  const RADARS_URL = `${CT_CONFIG.dgtBaseUrl}/datex2/dgt/PredefinedLocationsPublication/radares/content.xml`;
-  const INCIDENTS_URL = `${CT_CONFIG.dgtBaseUrl}/datex2/v3/dgt/SituationPublication/incidencias.xml`;
+  // Fetched by the Android host with HttpURLConnection (the DGT server sends no CORS headers).
+  const RADARS_URL = CT_CONFIG.dgtRadarsUrl;
+  const INCIDENTS_URL = CT_CONFIG.dgtIncidentsUrl;
   const RADAR_CACHE_KEY = 'ctgps.dgt.radars.v1';
   const RADAR_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
   const INCIDENTS_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -38,8 +39,9 @@
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
       const res = await fetch(url, { signal: ctrl.signal });
-      if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
+      if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; CtNet.fail('infocar.dgt.es', e.message); throw e; }
       const text = await res.text();
+      CtNet.ok('infocar.dgt.es');
       const doc = new DOMParser().parseFromString(text, 'application/xml');
       if (doc.getElementsByTagName('parsererror').length) throw new Error('XML');
       return doc;
@@ -152,6 +154,7 @@
     }
 
     async refreshRadars(force = false) {
+      if (CtNative.isAndroid && !(window.AndroidGps && window.AndroidGps.duckAudio)) return; // old Java host: no DGT proxy
       if (!force && this.radarsTime && Date.now() - this.radarsTime < RADAR_MAX_AGE_MS && this.radars.length) return this.radars;
       try {
         const doc = await fetchXml(RADARS_URL, 30000);
@@ -169,6 +172,7 @@
     }
 
     async refreshIncidents(force = false) {
+      if (CtNative.isAndroid && !(window.AndroidGps && window.AndroidGps.duckAudio)) return; // old Java host: no DGT proxy
       if (this.loadingIncidents) return this.incidents;
       if (!force && Date.now() - this.incidentsTime < INCIDENTS_MIN_INTERVAL_MS) return this.incidents;
       this.loadingIncidents = true;

@@ -65,16 +65,36 @@ class CtApp {
     CtNative.watchPosition((fix) => { try { this.onFix(fix); } catch (e) { this.reportError(`gps: ${e.message || e}`); } }, (s) => this.onGpsStatus(s));
     safe('ui', () => this.bindUi());
     safe('settings', () => this.loadSettingsIntoUi());
-    safe('poi', () => this.buildPoiCats());
+    safe('poi', () => { this.buildPoiCats(); this.buildPoiMapSettings(); });
     safe('layout', () => this.applyLayout());
     safe('view', () => this.syncViewToggles());
     this.startClock();
     this.startBattery();
     setInterval(() => this.refreshDrivingTimerUi(), 1000);
     setInterval(() => this.watchdog(), 3000);
-    safe('ui2', () => { this.refreshZoomUi(); this.refreshCompassUi(); this.refreshIdleTexts(); this.renderRecents(); });
+    safe('ui2', () => { this.refreshZoomUi(); this.refreshCompassUi(); this.refreshIdleTexts(); this.renderRecents(); this.renderMyPlaces(); });
+    // "data not available" notices for OSRM / Overpass / Nominatim / DGT
+    CtNet.onChange((host, reason) => this.refreshNetStatus(host, reason));
     // No fix after a while: show a clear GPS banner with a button that asks again.
     setTimeout(() => { if (!this.position) this.showGpsHelp(true); }, 8000);
+    setInterval(() => this.updatePoiMap(), 10000);
+  }
+
+  refreshNetStatus(host, reason) {
+    const names = { 'router.project-osrm.org': 'net_osrm', 'api.openrouteservice.org': 'net_ors', 'overpass-api.de': 'net_overpass', 'nominatim.openstreetmap.org': 'net_nominatim', 'infocar.dgt.es': 'net_dgt' };
+    const down = CtNet.down().filter((h) => names[h]);
+    const chip = document.getElementById('net-chip');
+    if (chip) {
+      chip.style.display = down.length ? '' : 'none';
+      chip.textContent = `⚠ ${down.map((h) => T(names[h])).join(' · ')}`;
+    }
+    if (host && names[host]) {
+      this.netToasted = this.netToasted || {};
+      if (!this.netToasted[host] || Date.now() - this.netToasted[host] > 120000) {
+        this.netToasted[host] = Date.now();
+        this.toast(T('net_down', { what: T(names[host]) }));
+      }
+    }
   }
 
   /** Errors are shown on screen (short) instead of leaving the app silently stuck. */
@@ -110,6 +130,7 @@ class CtApp {
 
     this.cameraLayer = L.layerGroup().addTo(this.map);
     this.poiLayer = L.layerGroup().addTo(this.map);
+    this.poiAutoLayer = L.layerGroup().addTo(this.map);
 
     this.map.doubleClickZoom.disable();
     this.map.on('dragstart', () => {
@@ -118,6 +139,7 @@ class CtApp {
       this.revealUi();
     });
     this.map.on('dragend', () => this.camera.frame(true));
+    this.map.on('moveend', () => { if (!this.camera || !this.camera.follow) { clearTimeout(this.poiMoveT); this.poiMoveT = setTimeout(() => { this.lastPoiMapLoad = 0; this.updatePoiMap(true); }, 600); } });
     this.map.on('click', () => this.revealUi());
   }
 
@@ -276,15 +298,34 @@ class CtApp {
     window.ctDrivingTimer.update(this.speedKmh);
     CtUtil.setText('search-origin-text', `${pos[0].toFixed(5)}, ${pos[1].toFixed(5)} (GPS)`);
 
-    this.updateStreetName();
-    this.updateCameras();
+    // Navigation needs every fix; everything else runs every N metres or seconds.
     if (this.route) this.updateNavigation();
+    window.ctSpeedLimit.maybeUpdate(pos, this.heading);
     this.updateSpeedLimit();
-    this.updateNextServices();
     this.updateSection();
-    this.updateTraffic();
-    this.maybeRefreshDgtRadars();
-    if (document.getElementById('poi-panel')?.classList.contains('open')) this.renderPoiList();
+    this.updateStreetName();
+    if (this.every('cams', CT_CONFIG.camerasEveryMs, CT_CONFIG.camerasEveryM)) this.updateCameras();
+    if (this.every('lists', CT_CONFIG.listsEveryMs)) {
+      this.updateNextServices();
+      this.updateTraffic();
+      this.maybeRefreshDgtRadars();
+      this.updatePoiMap();
+      if (document.getElementById('poi-panel')?.classList.contains('open')) this.renderPoiList();
+    }
+    this.applyDrivingLock();
+  }
+
+  /** true when at least ms have passed or m metres were driven since the last time for this key */
+  every(key, ms, m = null) {
+    this.lastRun = this.lastRun || {};
+    const r = this.lastRun[key];
+    const now = Date.now();
+    const moved = r && m != null && this.position ? CtUtil.distance(r.pos[0], r.pos[1], this.position[0], this.position[1]) : 0;
+    if (!r || now - r.t >= ms || (m != null && moved >= m)) {
+      this.lastRun[key] = { t: now, pos: this.position ? this.position.slice() : [0, 0] };
+      return true;
+    }
+    return false;
   }
 
   estimateSpeed(fix) {
@@ -330,7 +371,7 @@ class CtApp {
     const rows = document.querySelectorAll('#igo-data .igo-row');
     if (rows.length < 3) return;
     rows[1].querySelector('.igo-k').textContent = T('limit');
-    CtUtil.setText('igo-dist', this.currentLimit ? String(this.currentLimit) : '--');
+    CtUtil.setText('igo-dist', this.currentLimit ? String(this.currentLimit) : '?');
     CtUtil.setText('igo-dist-unit', 'km/h');
     rows[2].querySelector('.igo-k').textContent = T('clock');
     const d = new Date();
@@ -349,13 +390,16 @@ class CtApp {
   // ------------------------------------------------------------------ speed limit
 
   updateSpeedLimit() {
-    let limit = null;
-    const r = this.route;
-    if (r && r.maxspeeds && this.currentSeg != null && this.offRouteCount === 0) limit = r.maxspeeds[this.currentSeg] || null;
+    const limit = window.ctSpeedLimit.value;
     this.currentLimit = limit;
     const sign = document.getElementById('limit-sign');
-    if (sign) sign.style.display = limit ? '' : 'none';
-    CtUtil.setText('limit-value', limit ? String(limit) : '--');
+    if (sign) {
+      sign.style.display = '';
+      sign.classList.toggle('unknown', !limit);
+      sign.classList.toggle('hgv', !!(limit && window.ctSpeedLimit.hgv));
+      sign.title = limit ? '' : T('limit_unknown');
+    }
+    CtUtil.setText('limit-value', limit ? String(limit) : '?');
 
     const truckMax = Number(CtSettings.get('truckMaxSpeedKmh')) || 90;
     const allowed = limit ? Math.min(limit, truckMax) : truckMax;
@@ -387,7 +431,7 @@ class CtApp {
       await window.ctCameras.refresh(this.position);
       this.renderCameraMarkers();
     }
-    this.renderCameraList();
+    if (document.getElementById('tablet-telemetry-sidebar')?.classList.contains('open')) this.renderCameraList();
     const cam = window.ctCameras.ahead(this.position, this.heading);
     if (!cam) { this.hideCameraAlert(); return; }
 
@@ -542,6 +586,51 @@ class CtApp {
       return;
     }
     await this.calculateRoute();
+  }
+
+  myPlaces() { return CtSettings.get('myPlaces') || []; }
+
+  saveMyPlace(p) {
+    const list = this.myPlaces().filter((x) => !(Math.abs(x.lat - p.lat) < 1e-4 && Math.abs(x.lng - p.lng) < 1e-4));
+    list.unshift({ name: (p.name || '').slice(0, 60) || `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`, lat: p.lat, lng: p.lng });
+    CtSettings.set('myPlaces', list.slice(0, 100));
+    this.toast(T('myplace_saved', { name: list[0].name }));
+    this.renderMyPlaces();
+    this.updatePoiMap(true);
+  }
+
+  removeMyPlace(i) {
+    const list = this.myPlaces();
+    list.splice(i, 1);
+    CtSettings.set('myPlaces', list);
+    this.renderMyPlaces();
+    this.updatePoiMap(true);
+  }
+
+  renderMyPlaces() {
+    const box = document.getElementById('myplaces-list');
+    if (!box) return;
+    box.replaceChildren();
+    const list = this.myPlaces();
+    if (!list.length) { box.append(this.emptyItem(T('myplaces_empty'))); return; }
+    list.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'myplace-row';
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'search-result-item';
+      const b = document.createElement('b');
+      b.textContent = `⭐ ${p.name}`;
+      go.append(b);
+      go.addEventListener('click', () => (this.destination ? this.addStop(p) : this.setDestination(p)));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'rp-mini';
+      del.textContent = '🗑';
+      del.addEventListener('click', () => this.removeMyPlace(i));
+      row.append(go, del);
+      box.append(row);
+    });
   }
 
   saveRecent(dest) {
@@ -903,6 +992,7 @@ class CtApp {
   closePois() {
     document.getElementById('poi-panel')?.classList.remove('open');
     this.poiLayer.clearLayers();
+    setTimeout(() => this.updatePoiMap(true), 50);
   }
 
   async selectPoiCat(id, userTap) {
@@ -1000,7 +1090,12 @@ class CtApp {
       go.textContent = T('poi_go');
       go.addEventListener('click', (e) => { e.stopPropagation(); this.setDestination(dest); });
     }
-    side.append(dist, go);
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'poi-btn poi-star';
+    star.textContent = '☆';
+    star.addEventListener('click', (e) => { e.stopPropagation(); this.saveMyPlace(dest); });
+    side.append(dist, go, star);
     row.append(icon, main, side);
     row.addEventListener('click', () => {
       this.camera.release();
@@ -1075,6 +1170,7 @@ class CtApp {
 
   closeAllPanels() {
     this.closeNavMenu();
+    document.getElementById('itin-panel')?.classList.remove('open');
     document.getElementById('where-panel')?.classList.remove('open');
     this.closeRoutePanel();
     this.closeSearch();
@@ -1146,6 +1242,117 @@ class CtApp {
         this.openRoutePanel();
       });
       box.append(b);
+    });
+  }
+
+  /** iGO itinerary: the next maneuvers with their distance from here. */
+  openItinerary() {
+    if (!this.route) { this.toast(T('m_no_route')); return; }
+    this.closeAllPanels();
+    const r = this.route;
+    const along = this.alongM || 0;
+    const box = document.getElementById('itin-list');
+    box.replaceChildren();
+    const steps = r.steps.filter((st, i) => i > 0 && !CtSigns.isSilent(st) && st.along >= along - 30);
+    steps.slice(0, 25).forEach((st, k) => {
+      const row = document.createElement('div');
+      row.className = 'itin-row' + (k === 0 ? ' next' : '');
+      const ic = document.createElement('div');
+      ic.className = 'itin-icon';
+      ic.append(CtSigns.maneuverSvg(st, k === 0 ? '#00f5ff' : '#cfe3f0'));
+      const main = document.createElement('div');
+      main.className = 'itin-main';
+      const t = document.createElement('div');
+      t.className = 'itin-text';
+      t.textContent = st.type === 'arrive' ? T('itin_arrive', { dest: r.destinationName }) : CtSigns.instruction(st);
+      const sub = document.createElement('div');
+      sub.className = 'itin-sub';
+      const dest = CtSigns.parseDestinations(st.destinations);
+      sub.textContent = [st.exitRef ? `${T('exit')} ${st.exitRef}` : '', st.ref || dest.refs.join(' '), dest.names.slice(0, 2).join(' · ')].filter(Boolean).join(' · ');
+      main.append(t, sub);
+      const d = document.createElement('div');
+      d.className = 'itin-dist';
+      const dist = st.along - along;
+      d.textContent = dist < 30 ? T('itin_now') : CtUtil.formatDistance(dist);
+      row.append(ic, main, d);
+      box.append(row);
+    });
+    const tot = document.createElement('div');
+    tot.className = 'itin-total';
+    const eta = new Date(Date.now() + (this.remainingS || r.durationS) * 1000);
+    tot.textContent = T('itin_total', { km: ((this.remainingM || r.lengthM) / 1000).toFixed(0), eta: `${String(eta.getHours()).padStart(2, '0')}:${String(eta.getMinutes()).padStart(2, '0')}` });
+    box.append(tot);
+    document.getElementById('itin-panel')?.classList.add('open');
+  }
+
+  // ------------------------------------------------------------------ POI on the map while driving
+
+  buildPoiMapSettings() {
+    const box = document.getElementById('poimap-grid');
+    if (!box) return;
+    box.replaceChildren();
+    const sel = new Set(CtSettings.get('poiOnMap') || []);
+    ['truckfuel', 'services', 'rest', 'truckpark', 'secured', 'shower', 'truckwash', 'repair', 'fuel'].forEach((id) => {
+      const cat = window.ctPois.cat(id);
+      if (!cat) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'poimap-btn' + (sel.has(id) ? ' active' : '');
+      b.innerHTML = '';
+      const i = document.createElement('span'); i.textContent = cat.icon;
+      const l = document.createElement('span'); l.textContent = T(`poi_${id}`);
+      b.append(i, l);
+      b.addEventListener('click', () => {
+        const cur = new Set(CtSettings.get('poiOnMap') || []);
+        if (cur.has(id)) cur.delete(id); else cur.add(id);
+        CtSettings.set('poiOnMap', Array.from(cur));
+        this.buildPoiMapSettings();
+        this.lastPoiMapLoad = 0;
+        this.updatePoiMap(true);
+      });
+      box.append(b);
+    });
+  }
+
+  /** Loads (queued, one category at a time) and draws the chosen POI near you / ahead on the route. */
+  updatePoiMap(force = false) {
+    if (!this.poiAutoLayer) return;
+    // driving / following: around the truck; browsing the map: around what you are looking at
+    const browsing = !this.camera.follow || !this.position;
+    const c = this.map.getCenter();
+    const origin = browsing ? [c.lat, c.lng] : this.position;
+    if (!origin || this.map.getZoom() < 9) { this.poiAutoLayer.clearLayers(); return; }
+    const cats = (CtSettings.get('poiOnMap') || []).filter((id) => window.ctPois.cat(id));
+    const now = Date.now();
+    if (!force && now - (this.lastPoiMapDraw || 0) < 8000) return;
+    this.lastPoiMapDraw = now;
+    if (force || now - (this.lastPoiMapLoad || 0) > 20000) {
+      this.lastPoiMapLoad = now;
+      cats.forEach((id) => { if (window.ctPois.needsRefresh(id, origin)) window.ctPois.load(id, origin).then(() => this.updatePoiMap(true)); });
+    }
+    this.poiAutoLayer.clearLayers();
+    if (document.getElementById('poi-panel')?.classList.contains('open')) return; // the panel draws its own
+    this.myPlaces().forEach((p) => {
+      if (CtUtil.distance(origin[0], origin[1], p.lat, p.lng) > 60000) return;
+      const icon = L.divIcon({ className: 'poi-map-icon upright', iconSize: [34, 34], iconAnchor: [17, 17], html: '<div class="poi-dot mine">⭐</div>' });
+      const m = L.marker([p.lat, p.lng], { icon, keyboard: false, zIndexOffset: 300 });
+      m.on('click', () => { this.openSearch(true); });
+      m.addTo(this.poiAutoLayer);
+    });
+    const moving = !browsing && this.speedKmh != null && this.speedKmh > 8;
+    const ctx = browsing ? { pos: origin, heading: null, route: null, along: 0 } : this.poiCtx();
+    const seen = new Set();
+    cats.forEach((id) => {
+      const cat = window.ctPois.cat(id);
+      window.ctPois.list(id, ctx, 60).filter((p) => p.distanceM < 30000 && (!moving || p.onRoute || p.ahead !== false)).slice(0, 30).forEach((p) => {
+        const key = `${Math.round(p.lat * 2000)}:${Math.round(p.lng * 2000)}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        const icon = L.divIcon({ className: 'poi-map-icon upright', iconSize: [34, 34], iconAnchor: [17, 17], html: `<div class="poi-dot auto${p.onRoute ? ' on-route' : ''}">${cat.icon}</div>` });
+        const m = L.marker([p.lat, p.lng], { icon, keyboard: false, zIndexOffset: 200 });
+        m.on('click', () => { this.poiCat = id; this.openPois(); });
+        m.addTo(this.poiAutoLayer);
+      });
     });
   }
 
@@ -1230,13 +1437,40 @@ class CtApp {
     const hint = document.getElementById('mic-hint');
     document.getElementById('btn-mic')?.classList.remove('listening');
     if (hint) { hint.textContent = T('mic_hint'); hint.style.display = ''; }
-    if (input) { input.focus(); input.click(); }
+    if (input) { input.readOnly = false; input.focus(); input.click(); }
   }
 
   // ------------------------------------------------------------------ search
 
+  isLockedByMotion() {
+    return false; // the driver/co-driver can always type and change settings (owner's decision)
+  }
+
+  /** While moving: no typing in search (microphone only) and no settings. */
+  applyDrivingLock() {
+    const locked = this.isLockedByMotion();
+    if (locked === this.drivingLocked) return;
+    this.drivingLocked = locked;
+    document.body.classList.toggle('driving-locked', locked);
+    const input = document.getElementById('search-input-field');
+    if (input) { input.readOnly = locked; if (locked) input.blur(); }
+    if (locked && document.getElementById('tablet-telemetry-sidebar')?.classList.contains('open')) {
+      document.getElementById('tablet-telemetry-sidebar').classList.remove('open');
+      this.toast(T('locked_settings'));
+    }
+    CtUtil.show('search-locked-note', locked);
+  }
+
+  openSettings() {
+    if (this.isLockedByMotion()) { this.toast(T('locked_settings')); return; }
+    this.closeAllPanels();
+    document.getElementById('tablet-telemetry-sidebar')?.classList.add('open');
+  }
+
   openSearch(showRecents = false) {
+    this.applyDrivingLock();
     document.getElementById('search-modal')?.classList.add('active');
+    if (this.isLockedByMotion()) { this.renderMyPlaces(); this.renderRecents(); return; }
     CtUtil.show('mic-hint', false);
     if (showRecents) setTimeout(() => document.getElementById('recent-block')?.scrollIntoView({ block: 'start' }), 120);
     else setTimeout(() => document.getElementById('search-input-field')?.focus(), 150);
@@ -1271,7 +1505,15 @@ class CtApp {
         s.textContent = r.name;
         b.append(t, s);
         b.addEventListener('click', () => this.setDestination({ name: r.shortName, lat: r.lat, lng: r.lng }));
-        box.append(b);
+        const row = document.createElement('div');
+        row.className = 'myplace-row';
+        const star = document.createElement('button');
+        star.type = 'button';
+        star.className = 'rp-mini star';
+        star.textContent = '☆';
+        star.addEventListener('click', () => this.saveMyPlace({ name: r.shortName, lat: r.lat, lng: r.lng }));
+        row.append(b, star);
+        box.append(row);
       });
     } catch (e) {
       box.replaceChildren(this.emptyItem(T('search_error', { e: e.message || e })));
@@ -1297,6 +1539,7 @@ class CtApp {
     byId('setting-heading-up').checked = !!s.headingUp;
     byId('setting-speed-warn').checked = !!s.speedWarnings;
     if (byId('setting-traffic')) byId('setting-traffic').checked = !!s.trafficAlerts;
+    if (byId('setting-lock')) byId('setting-lock').checked = !!s.lockWhileDriving;
     byId('setting-truck-max').value = s.truckMaxSpeedKmh;
     document.getElementById('btn-toggle-cameras')?.classList.toggle('active', !!s.cameraAlerts);
     this.refreshMuteUi();
@@ -1355,6 +1598,7 @@ class CtApp {
     CtI18n.setLang(l);
     this.buildLangSeg();
     this.buildPoiCats();
+    this.buildPoiMapSettings();
     this.refreshVoiceUi();
     this.refreshMuteUi();
     this.refreshZoomUi();
@@ -1499,7 +1743,9 @@ class CtApp {
 
     on('btn-start-route', 'click', () => (this.isNavigating ? this.stopNavigation() : this.startNavigation()));
     const toggleSidebar = () => {
-      document.getElementById('tablet-telemetry-sidebar')?.classList.toggle('open');
+      const sb = document.getElementById('tablet-telemetry-sidebar');
+      if (sb?.classList.contains('open')) sb.classList.remove('open');
+      else this.openSettings();
       this.closePois();
     };
     on('btn-open-menu', 'click', () => this.openNavMenu());
@@ -1509,13 +1755,14 @@ class CtApp {
     on('nm-recents', 'click', () => { this.closeNavMenu(); this.openSearch(true); });
     on('nm-route', 'click', () => this.openRoutePanel());
     on('nm-sound', 'click', () => { window.ctAudio.unlock(); window.ctAudio.toggleMute(); this.refreshMuteUi(); });
-    on('nm-settings', 'click', () => { this.closeNavMenu(); document.getElementById('tablet-telemetry-sidebar')?.classList.add('open'); });
+    on('nm-settings', 'click', () => { this.closeNavMenu(); this.openSettings(); });
     on('rp-close', 'click', () => this.closeRoutePanel());
     on('rp-start', 'click', () => { this.closeRoutePanel(); if (this.isNavigating) this.stopNavigation(); else this.startNavigation(); });
     on('rp-overview', 'click', () => { this.closeRoutePanel(); this.camera.release(); document.getElementById('btn-floating-recenter')?.classList.add('visible'); if (this.routeLine) this.map.fitBounds(this.routeLine.getBounds(), { padding: [60, 60] }); });
     on('rp-addstop', 'click', () => { this.closeRoutePanel(); this.openPois(); });
     on('rp-cancel', 'click', () => this.clearRoute());
     on('btn-mic', 'click', () => this.startVoiceSearch());
+    on('setting-lock', 'change', (e) => { CtSettings.set('lockWhileDriving', e.target.checked); this.drivingLocked = null; this.applyDrivingLock(); });
     on('setting-traffic', 'change', (e) => CtSettings.set('trafficAlerts', e.target.checked));
     on('setting-zoom-turns', 'change', (e) => CtSettings.set('zoomInForTurns', e.target.checked));
     document.querySelectorAll('#sign-dist-seg button').forEach((b) => b.addEventListener('click', () => {
@@ -1529,6 +1776,16 @@ class CtApp {
       this.camera.lastZoomChange = 0; this.camera.updateZoom(this.speedKmh);
     });
     on('nm-where', 'click', () => this.openWherePanel());
+    on('nav-sign', 'click', () => this.openItinerary());
+    on('preview-banner', 'click', () => { if (this.route) this.openRoutePanel(); });
+    on('itin-close', 'click', () => document.getElementById('itin-panel')?.classList.remove('open'));
+    on('rp-itin', 'click', () => this.openItinerary());
+    on('wp-save', 'click', () => {
+      if (!this.position) return;
+      const name = (document.getElementById('wp-name')?.value || '').trim() || (document.getElementById('wp-address')?.textContent || '').split(',')[0];
+      this.saveMyPlace({ name, lat: this.position[0], lng: this.position[1] });
+      const n = document.getElementById('wp-name'); if (n) n.value = '';
+    });
     on('wp-close', 'click', () => document.getElementById('where-panel')?.classList.remove('open'));
     on('street-bar', 'click', () => this.openWherePanel());
     on('rp-alts', 'click', () => this.showAlternatives());
@@ -1641,7 +1898,7 @@ class CtApp {
     // Search
     on('btn-open-search', 'click', () => this.openSearch());
     on('btn-close-modal', 'click', () => this.closeSearch());
-    on('search-form', 'submit', (e) => { e.preventDefault(); this.doSearch(); });
+    on('search-form', 'submit', (e) => { e.preventDefault(); if (this.isLockedByMotion()) { this.startVoiceSearch(); return; } this.doSearch(); });
     on('btn-clear-search', 'click', () => {
       document.getElementById('search-input-field').value = '';
       document.getElementById('search-results').replaceChildren();

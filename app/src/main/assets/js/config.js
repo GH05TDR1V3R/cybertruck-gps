@@ -8,13 +8,27 @@
 
 window.CT_CONFIG = Object.freeze({
   appName: 'CyberTruck GPS',
+  // Network hosts: keep in sync with WebPolicy.ALLOWED_HOSTS (Android) and the CSP in offline.html.
+  //   tile.openstreetmap.org, router.project-osrm.org, api.openrouteservice.org,
+  //   nominatim.openstreetmap.org, overpass-api.de, infocar.dgt.es (fetched natively)
+  dgtRadarsUrl: 'https://infocar.dgt.es/datex2/dgt/PredefinedLocationsPublication/radares/content.xml',
+  dgtIncidentsUrl: 'https://infocar.dgt.es/datex2/v3/dgt/SituationPublication/incidencias.xml',
+  // Optional recorded clips, if added later, can be served by the Android host.
+  assetHost: '',
+  // Work done every N metres / seconds instead of on every GPS fix
+  camerasEveryM: 50,
+  camerasEveryMs: 5000,
+  speedLimitEveryM: 250,
+  speedLimitEveryMs: 45000,
+  listsEveryMs: 8000,
+  // Search and settings are locked above this speed (use the microphone instead)
+  lockAboveKmh: 10,
   osmTilesUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   osmCopyrightUrl: 'https://www.openstreetmap.org/copyright',
   osrmRouteUrl: 'https://router.project-osrm.org/route/v1/driving/',
   orsHgvUrl: 'https://api.openrouteservice.org/v2/directions/driving-hgv/geojson',
   nominatimUrl: 'https://nominatim.openstreetmap.org',
   overpassUrl: 'https://overpass-api.de/api/interpreter',
-  dgtBaseUrl: 'https://infocar.dgt.es',   // DGT DATEX II (Spain): speed cameras and live incidents
   // Neutral start view (whole Iberian Peninsula) until the first GPS fix arrives.
   defaultCenter: [40.0, -3.7],
   defaultZoom: 6,
@@ -70,7 +84,10 @@ window.CtSettings = (function () {
     signDistanceM: 4000,        // show the big sign (signpost + lanes) from this distance
     truckMaxSpeedKmh: 90,       // speed warnings use min(road limit, this)
     speedWarnings: true,
-    trafficAlerts: true,        // DGT real-time incidents ahead on the route
+    trafficAlerts: true,
+    lockWhileDriving: false,     // no typing in search / settings while moving
+    myPlaces: [],               // user's own saved places, only on this device
+    poiOnMap: ['truckfuel', 'services', 'truckpark'],   // POI categories drawn on the map while driving        // DGT real-time incidents ahead on the route
     avgTruckSpeedKmh: 75,       // used to give a more realistic ETA for OSRM car routes
     mapStyle: 'neon',           // 'neon' (filtered OSM) | 'standard' (plain OSM)
     truck: { height: 4.0, weight: 40, length: 16.5, width: 2.55, hazmat: false },
@@ -148,6 +165,19 @@ window.CtOverpass = (function () {
   };
 })();
 
+/** Which online services are failing right now, so the UI can say "data not available". */
+window.CtNet = (function () {
+  const state = {};   // host -> { failedAt, reason }
+  const listeners = [];
+  return {
+    ok(host) { if (state[host]) { delete state[host]; listeners.forEach((f) => f()); } },
+    fail(host, reason) { state[host] = { failedAt: Date.now(), reason }; listeners.forEach((f) => f(host, reason)); },
+    /** hosts that failed in the last 2 minutes */
+    down() { const t = Date.now() - 120000; return Object.keys(state).filter((h) => state[h].failedAt > t); },
+    onChange(f) { listeners.push(f); },
+  };
+})();
+
 window.CtUtil = {
   /** Great-circle distance in metres. */
   distance(lat1, lon1, lat2, lon2) {
@@ -200,6 +230,7 @@ window.CtUtil = {
   async fetchJson(url, options = {}, timeoutMs = 10000) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const host = (url.match(/^https?:\/\/([^/]+)/) || [])[1] || '';
     try {
       const res = await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
       if (!res.ok) {
@@ -207,9 +238,25 @@ window.CtUtil = {
         err.status = res.status;
         throw err;
       }
-      return await res.json();
+      const data = await res.json();
+      CtNet.ok(host);
+      return data;
+    } catch (e) {
+      // 4xx from the user's own input (bad key, no route) is not an outage
+      if (!e.status || e.status >= 500 || e.status === 429) CtNet.fail(host, e.name === 'AbortError' ? 'timeout' : (e.message || String(e)));
+      throw e;
     } finally {
       clearTimeout(timer);
+    }
+  },
+  /** GET JSON with one retry after a short pause (5xx, 429 or timeout). */
+  async fetchJsonRetry(url, options = {}, timeoutMs = 10000) {
+    try {
+      return await CtUtil.fetchJson(url, options, timeoutMs);
+    } catch (e) {
+      if (e.status && e.status < 500 && e.status !== 429) throw e;
+      await new Promise((r) => setTimeout(r, 2500));
+      return CtUtil.fetchJson(url, options, timeoutMs);
     }
   },
 };

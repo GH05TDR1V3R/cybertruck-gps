@@ -21,7 +21,7 @@ flowchart TB
   subgraph Device
     subgraph Android["Android host (Java, no third-party libraries)"]
       MA[MainActivity<br/>WebView + clients]
-      GB[GpsBridge<br/>window.AndroidGps]
+      GB[GpsBridge<br/>window.AndroidGps (GPS, TTS, battery, keep-awake, audio focus, in-call)]
       WP[WebPolicy<br/>allowlist]
       LM[(LocationManager)]
       TTS[(TextToSpeech)]
@@ -60,7 +60,7 @@ flowchart TB
 | `MainActivity` | Creates the WebView, applies all `WebSettings` hardening, requests location permission, applies system-bar insets, starts and stops GPS on `onStart`/`onStop`, and recovers if the renderer crashes |
 | `MainActivity.LocalOnlyClient` | `shouldOverrideUrlLoading` keeps navigation on `file:///android_asset/` and opens other links in the browser. `shouldInterceptRequest` returns a 403 for any host that is not allowlisted. It also tracks the current URL for the bridge. |
 | `MainActivity.LocalChromeClient` | Grants geolocation only to the local origin, denies camera, microphone and MIDI requests, and forwards console logs in debug builds only |
-| `GpsBridge` | `window.AndroidGps`: GPS and network fixes (GPS preferred for 5 s), Spanish TTS with a robot-voice option, battery level, keep-screen-on. Every method checks that the local page is showing. |
+| `GpsBridge` | `window.AndroidGps (GPS, TTS, battery, keep-awake, audio focus, in-call)`: GPS and network fixes (GPS preferred for 5 s), Spanish TTS with a robot-voice option, battery level, keep-screen-on. Every method checks that the local page is showing. |
 | `WebPolicy` | Start URL, allowlisted HTTPS hosts and URL classification helpers |
 
 Manifest highlights:
@@ -69,7 +69,7 @@ Manifest highlights:
 - `networkSecurityConfig` that allows HTTPS only and trusts system CAs only.
 - `<queries>` for the TTS service and HTTPS browser intents (Android 11+ package visibility).
 
-### Bridge API (`window.AndroidGps`)
+### Bridge API (`window.AndroidGps (GPS, TTS, battery, keep-awake, audio focus, in-call)`)
 
 | Method | Returns / effect |
 |---|---|
@@ -96,6 +96,7 @@ Manifest highlights:
 | `js/routing.js` | `ctRouter`: OSRM car or ORS HGV, normalised to one route format; builds Spanish OSRM instructions |
 | `js/cameras.js` | `ctCameras`: Overpass `highway=speed_camera` query, merge with DGT cameras, refresh policy, "camera ahead" detection |
 | `js/dgt.js` | `ctDgt`: DGT DATEX II cameras (incl. section control) and incidents, jams ahead on the route |
+| `js/speedlimit.js` | `ctSpeedLimit`: OSM `maxspeed` / `maxspeed:hgv` for the road you are on, throttled |
 | `js/signs.js` | Lane and signpost panel built from OSRM step data |
 | `js/camera.js` | Driving camera: follow, heading-up, zoom by speed |
 | `js/pois.js` | `ctPois`: truck-driver places from OpenStreetMap through Overpass, "next services" |
@@ -144,7 +145,7 @@ For OSRM, duration = max(OSRM car duration, distance ÷ average truck speed sett
 | Threat | Mitigation |
 |---|---|
 | Remote page gets bridge access (location, TTS) | The WebView never navigates away from `file:///android_asset/`. Bridge methods check the current URL. The CSP sets `frame-src 'none'`. |
-| Loading unexpected remote content | `shouldInterceptRequest` blocks every host outside `WebPolicy.ALLOWED_HOSTS`. The CSP limits `connect-src` and `img-src` to the same hosts. |
+| Loading unexpected remote content | `shouldInterceptRequest` blocks every host outside `WebPolicy.ALLOWED_HOSTS`. Requests to the DGT DATEX II paths are fetched by `NativeHttp` (no CORS). The CSP limits `connect-src` and `img-src` to the same hosts. |
 | Local file exfiltration | `setAllowFileAccess(false)`, `setAllowContentAccess(false)`, and file-URL and universal access disabled |
 | Geolocation abuse | Granted only to the local origin, and only with the Android permission |
 | Cleartext / MITM | HTTPS only, system CAs only, `MIXED_CONTENT_NEVER_ALLOW` |
@@ -161,7 +162,7 @@ For OSRM, duration = max(OSRM car duration, distance ÷ average truck speed sett
 | `api.openrouteservice.org` | `routing.js` (optional) | User's own key, sent in the `Authorization` header |
 | `nominatim.openstreetmap.org` | `geocode.js` | ≤ 1 request/s, no autocomplete, reverse lookups throttled to 30 s / 200 m |
 | `overpass-api.de` | `cameras.js`, `pois.js` | Cameras: 15 km radius, refreshed every ~7 km and at most every 90 s. All queries go through one queue and back off on HTTP 429/502/504. |
-| `infocar.dgt.es` | `dgt.js` | DATEX II XML feeds (Spain): cameras (cached on the device) and incidents (at most every 5 min). Whole-country files, no position sent. |
+| `infocar.dgt.es` | `dgt.js` via `NativeHttp` | DATEX II XML feeds (Spain): cameras (cached on the device) and incidents (at most every 5 min). Fetched by the Android host. Whole-country files, no position sent. |
 
 ## Adding a host or provider
 

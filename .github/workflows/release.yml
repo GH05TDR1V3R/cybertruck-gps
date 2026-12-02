@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    name: Build signed release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Import signing key
+        env:
+          CT_KEYSTORE_BASE64: ${{ secrets.CT_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/keys"
+          python3 -c "import base64,os,pathlib; pathlib.Path(os.environ['RUNNER_TEMP']+'/keys/release.keystore').write_bytes(base64.b64decode(os.environ['CT_KEYSTORE_BASE64']))"
+          chmod 600 "$RUNNER_TEMP/keys/release.keystore"
+
+      - name: Build signed release
+        env:
+          CT_KEYSTORE_FILE: ${{ runner.temp }}/keys/release.keystore
+          CT_KEYSTORE_PASSWORD: ${{ secrets.CT_KEYSTORE_PASSWORD }}
+          CT_KEY_PASSWORD: ${{ secrets.CT_KEYSTORE_PASSWORD }}
+          CT_KEY_ALIAS: cybertruck
+        run: ./gradlew assembleRelease
+
+      - name: Name the APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          src="$(find app/build/outputs/apk/release -name '*.apk' | head -n1)"
+          test -n "$src"
+          ver="$(echo "${GITHUB_REF_NAME#v}")"
+          cp "$src" "dist/cybertruck-gps-${ver}.apk"
+          sha256sum "dist/cybertruck-gps-${ver}.apk" | tee dist/SHA256SUMS
+
+      - name: Upload to the GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/cybertruck-gps-*.apk
+            dist/SHA256SUMS
+          fail_on_unmatched_files: true
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/keys/release.keystore"

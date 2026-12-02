@@ -1,10 +1,35 @@
 # Changelog
 
-There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5 (3 is unused).
+There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5, 1.5.0 = 6 (3 is unused).
+
+## 1.5.0 - speed limits, itinerary and driving lock (2026-12)
+
+Release build in this repo: `versionCode 6`. Differences are against 1.4.0. This is the planned Latest download, once a release-signing certificate without personal or organisation names is available.
+
+### Added
+- **Road speed limits from OpenStreetMap** (`speedlimit.js`): `maxspeed` and, when mapped, the truck-specific `maxspeed:hgv`. The sign shows "?" when the limit is unknown, and a truck mark when the HGV limit is used. Queries run every 250 m or 45 s, not on every GPS fix.
+- **Itinerary panel:** tap the manoeuvre sign (or *ITINERARIO* on the route panel) to see the upcoming turns.
+- **My places:** save destinations on the device (from search, places, or *Where am I?*). The old fixed quick-destination chips are gone.
+- **POI on the map while driving:** choose which categories stay visible; they load as you move.
+- **Optional typing lock** above 10 km/h (search and settings). The setting checkbox was missing in the original 1.5 test APK and is included here.
+- **Service status chip:** a short "data not available" notice when OSRM, ORS, Nominatim, Overpass or the DGT fail, with automatic retries.
+- **Native DGT fetch:** the Android host downloads the DGT DATEX II files with `HttpURLConnection`, so the missing CORS headers no longer block them. Audio focus (`duckAudio`) and `isInCall` are implemented so prompts can duck other apps and stay silent during a call.
+
+### Changed
+- The default OSRM router no longer requests the `maxspeed` annotation (the public demo server rejected it). Limits come from OSM instead.
+- Search and reverse geocoding are cached for the session.
+- Camera, list and POI updates are throttled by time and distance.
+- Recorded voice clips are still not shipped (Android text-to-speech only).
+
+### Known limitations
+- Default OSRM routes are still car routes.
+- OSM speed limits are only as good as the tags; many roads have none.
+- The DGT feeds could not be reached from the test machine, so the native proxy is untested against a live DGT response.
+- Not tested on physical devices; the UI was tested in headless Chrome with a simulated GPS.
 
 ## 1.4.0 - Spain traffic data (2026-12)
 
-Release build in this repo: `versionCode 5`. Differences are against 1.3.1.
+`versionCode 5`. Differences are against 1.3.1. Kept as an older release; 1.5.0 is the planned Latest.
 
 ### Added
 - **DGT cameras (Spain):** the official DGT camera list is merged with the OpenStreetMap cameras (a DGT camera within 80 m replaces the OSM one and keeps its limit).

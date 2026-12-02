@@ -41,14 +41,8 @@ class CtRouter {
   async routeOsrm(from, to, destinationName, via, all = false) {
     const pts = [from, ...via, to].map((p) => `${p[1]},${p[0]}`).join(';');
     const base = `${CT_CONFIG.osrmRouteUrl}${pts}?overview=full&geometries=geojson&steps=true${all ? '&alternatives=3' : ''}`;
-    let data;
-    try {
-      data = await CtUtil.fetchJson(`${base}&annotations=maxspeed`, {}, 12000);
-    } catch (e) {
-      // some OSRM builds reject the maxspeed annotation: retry without it
-      if (e.status === 400) data = await CtUtil.fetchJson(base, {}, 12000);
-      else throw e;
-    }
+    // No annotations=maxspeed: the public demo server is not meant for it. Limits come from OSM (speedlimit.js).
+    const data = await CtUtil.fetchJsonRetry(base, {}, 12000);
     if (!data.routes || !data.routes.length) throw new Error('OSRM no encontró ruta');
     if (all) return data.routes.map((r) => this.normaliseOsrm(r, destinationName));
     return this.normaliseOsrm(data.routes[0], destinationName);
@@ -83,14 +77,7 @@ class CtRouter {
         lanes: Array.isArray(inter.lanes) ? inter.lanes.map((l) => ({ indications: l.indications || [], valid: !!l.valid })) : null,
       });
     }));
-    // Per-segment speed limits from OSM (only when the server returned them).
-    let maxspeeds = null;
-    const ms = [];
-    legs.forEach((leg) => {
-      const a = leg.annotation && leg.annotation.maxspeed;
-      if (Array.isArray(a)) a.forEach((v) => ms.push(v && typeof v.speed === 'number' ? (v.unit === 'mph' ? Math.round(v.speed * 1.609) : v.speed) : null));
-    });
-    if (ms.length === coordinates.length - 1) maxspeeds = ms;
+    const maxspeeds = null;
 
     // OSRM car durations are too optimistic for a heavy vehicle: use the slower of
     // the OSRM estimate and distance / average truck speed from settings.

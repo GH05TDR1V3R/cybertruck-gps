@@ -52,6 +52,19 @@ final class WebPolicy {
         }
     }
 
+    /**
+     * Hosts that do not send CORS headers and must be fetched by the Android host
+     * (see NativeHttp). Only the documented DATEX II paths are proxied.
+     */
+    static boolean shouldProxy(Uri uri) {
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) return false;
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        if (!"infocar.dgt.es".equals(host)) return false;
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        return path.equals("/datex2/dgt/PredefinedLocationsPublication/radares/content.xml")
+                || path.equals("/datex2/v3/dgt/SituationPublication/incidencias.xml");
+    }
+
     /** Links that should leave the app and open in the system browser / handler. */
     static boolean isExternalLink(Uri uri) {
         if (uri == null || uri.getScheme() == null) return false;

@@ -44,10 +44,10 @@ The app asks for three permissions only: internet and precise/approximate locati
 | Area | What it shows |
 |---|---|
 | **Status bar** (top) | GPS status and accuracy, clock and real battery level |
-| **Banner** | The next manoeuvre with a large arrow, the distance to it and the street. Before an exit or roundabout it becomes a big sign with lane arrows and destinations. |
+| **Banner** | The next manoeuvre with a large arrow, the distance to it and the street. Before an exit or roundabout it becomes a big sign with lane arrows and destinations. Tap it to open the itinerary. |
 | **Traffic card** (Spain) | A jam, closure, accident or roadworks ahead, with distance, queue length, estimated minutes and cause |
 | **Section card** (Spain) | Live average speed inside a monitored section, with its limit |
-| **Speed bubble** (bottom left) | Your current speed. The limit sign appears next to it only when a limit is known. |
+| **Speed bubble** (bottom left) | Your current speed, with the road speed limit from OpenStreetMap (or "?" if unknown). A small truck mark means the limit is the HGV one. |
 | **MENÚ** button | Opens the menu |
 | **Right buttons** | MARCHA/NORTE (map orientation), zoom + / − with AUTO lock, GPS re-centre |
 | **Bottom card** | Speed, remaining distance and arrival time, plus the current street |
@@ -65,7 +65,8 @@ Above 8 km/h the interface goes **clean**: only the essentials stay on screen. T
 4. The **route panel** opens with the distance, time and arrival, and:
    - **Orange warning** *"Ruta de COCHE (OSRM)…"*: the route is for a car.
    - **ORS · TRUCK badge**: an OpenRouteService truck route.
-   - **INICIAR RUTA** starts guidance, **VER RUTA ENTERA** zooms out to the whole route, **ALTERNATIVAS** shows up to three other OSRM routes, **AÑADIR PARADA** adds an intermediate stop and **BORRAR RUTA** deletes the route.
+   - **INICIAR RUTA** starts guidance, **VER RUTA ENTERA** zooms out, **ITINERARIO** lists the upcoming turns, **ALTERNATIVAS** shows up to three other OSRM routes, **AÑADIR PARADA** adds an intermediate stop and **BORRAR RUTA** deletes the route.
+   - Star a result, a place, or your current position (*GUARDAR AQUÍ*) to keep it in **Mis sitios**, stored only on this phone.
 
 If you choose a destination before the GPS has a fix, the app waits and calculates the route as soon as the position arrives.
 
@@ -90,7 +91,8 @@ Open **MENÚ → AJUSTES Y VISTA**.
 | **Zoom del mapa** | Zoom for city, road and motorway speeds, zoom in before turns, distance to show the next exit, factory values |
 | **Idioma** (language) | Spanish, English, French, German or Italian |
 | **Voz de navegación** | System voice or robot voice, test button, say street names |
-| **Mapa y conducción** | Heading-up map, traffic and incident alerts (DGT, Spain), speeding warning, truck maximum speed |
+| **Mapa y conducción** | Heading-up map, traffic and incident alerts (DGT, Spain), speeding warning, truck maximum speed, lock typing and settings above 10 km/h |
+| **POI en el mapa** | Categories drawn on the map while you drive |
 | **Motor de rutas** (routing engine) | *OSRM · CAR profile* (default, no key) or *OpenRouteService · TRUCK* (needs a key) |
 | **Clave API de OpenRouteService** | Shown only when ORS is selected. Saved on this device only. |
 | **Velocidad media del camión** (average truck speed) | Used to give a realistic ETA on OSRM routes. Default 75 km/h. |
@@ -119,7 +121,8 @@ Notes:
 ## 8. Speed cameras, section control and traffic
 
 **Cameras**
-- Data sources: OpenStreetMap nodes tagged `highway=speed_camera`, read through the public Overpass API, plus the official DGT camera list when you are in Spain. A DGT camera within 80 m of an OSM one replaces it and keeps the OSM limit.
+- Road speed limits come from OpenStreetMap (`maxspeed` / `maxspeed:hgv`), refreshed every few hundred metres.
+- Data sources for cameras: OpenStreetMap nodes tagged `highway=speed_camera`, plus the official DGT camera list when you are in Spain (downloaded by the Android host). A DGT camera within 80 m of an OSM one replaces it and keeps the OSM limit.
 - The app loads cameras within **15 km** and refreshes them after you move about **7 km**. The DGT list is cached on the device.
 - An alert card, three beeps and a voice message appear when a camera is less than **700 m ahead** in your direction of travel. Tap **SILENCIAR** to silence it for that camera.
 - The number in the red circle is the camera's limit, or `?` if it is unknown.
@@ -179,7 +182,7 @@ Notes:
 | Route error | Retry; if you use ORS, check the key and quota, or switch to OSRM |
 | No camera list | The Overpass server is busy; it retries later |
 | No DGT cameras or traffic cards | The DGT feeds are used only in Spain and may be unavailable |
-| No speed-limit sign | The default OSRM demo router does not provide road speed limits; see the README limitations |
+| Speed-limit sign shows ? | The road has no usable `maxspeed` tag in OpenStreetMap, or the Overpass server is busy |
 | No voice | Install a Spanish TTS voice; make sure the app is not muted (menu → SONIDO) |
 | Wrong street name | Street names refresh at most every 30 s or 200 m (Nominatim policy) |
 

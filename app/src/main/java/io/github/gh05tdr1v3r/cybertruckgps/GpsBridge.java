@@ -2,13 +2,17 @@ package io.github.gh05tdr1v3r.cybertruckgps;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -46,12 +50,15 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
     private volatile boolean ttsReady = false;
     private volatile boolean robotVoice = false;
     private volatile boolean listening = false;
+    private final AudioManager audioManager;
+    private AudioFocusRequest focusRequest;
 
     private volatile Location last;
     private volatile long lastGpsFixElapsed = 0L;
 
     GpsBridge(Activity activity) {
         this.activity = activity;
+        this.audioManager = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
         this.locationManager = (LocationManager) activity.getSystemService(Activity.LOCATION_SERVICE);
         this.tts = new TextToSpeech(activity.getApplicationContext(), this);
     }
@@ -246,6 +253,44 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
         if (!isLocalPage()) return;
         robotVoice = enabled;
         main.post(this::applyVoice);
+    }
+
+    /**
+     * Request (on=true) or abandon (on=false) transient audio focus so prompts
+     * can duck other apps. Returns true when focus was granted, or when there
+     * is no AudioManager (so the page may still play). The mere presence of
+     * this method also tells the page that the native DGT proxy is available.
+     */
+    @JavascriptInterface
+    public boolean duckAudio(boolean on) {
+        if (!isLocalPage()) return false;
+        if (audioManager == null) return true;
+        if (!on) {
+            if (Build.VERSION.SDK_INT >= 26 && focusRequest != null) {
+                audioManager.abandonAudioFocusRequest(focusRequest);
+                focusRequest = null;
+            } else if (Build.VERSION.SDK_INT < 26) {
+                audioManager.abandonAudioFocus(null);
+            }
+            return true;
+        }
+        if (isInCall()) return false;
+        if (Build.VERSION.SDK_INT >= 26) {
+            focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setOnAudioFocusChangeListener(change -> { })
+                    .build();
+            return audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        }
+        int r = audioManager.requestAudioFocus(null, AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+        return r == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+    }
+
+    @JavascriptInterface
+    public boolean isInCall() {
+        if (!isLocalPage() || audioManager == null) return false;
+        int mode = audioManager.getMode();
+        return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION;
     }
 
     /** Keeps the screen on while navigating (no WAKE_LOCK permission needed). */

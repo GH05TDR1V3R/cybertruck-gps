@@ -180,8 +180,10 @@ public class MainActivity extends Activity {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            if (WebPolicy.isAllowedRequest(request.getUrl())) return null;
-            if (BuildConfig.DEBUG) Log.d(TAG, "Blocked request to " + request.getUrl().getHost());
+            Uri uri = request.getUrl();
+            if (WebPolicy.shouldProxy(uri)) return NativeHttp.fetch(uri);
+            if (WebPolicy.isAllowedRequest(uri)) return null;
+            if (BuildConfig.DEBUG) Log.d(TAG, "Blocked request to " + (uri == null ? "" : uri.getHost()));
             return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked",
                     Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
         }

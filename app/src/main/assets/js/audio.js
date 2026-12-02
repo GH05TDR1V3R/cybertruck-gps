@@ -2,9 +2,9 @@
  * CyberTruck GPS - voice prompts (Spanish) and alert tones.
  *
  * Default voice: Android TextToSpeech through the bridge (Web Speech API as a
- * fallback). Optional recorded voice packs (window.CT_VOICE_PACKS, js/voice-*.js)
- * are NOT shipped in this repo; if you add your own, clips are decoded once and
- * played through Web Audio with a gain stage and a compressor.
+ * fallback). Optional recorded voice packs are NOT shipped in this repo. If you
+ * add your own (window.CT_VOICE_PACKS or MP3 files), only the chosen pack is
+ * loaded on demand and played through Web Audio with a gain stage.
  *
  * Phrases are built from clip keys, e.g. ['d300', 'right', 'lane_right'].
  * If a clip is missing (or voice = 'system') the full sentence is spoken
@@ -12,11 +12,12 @@
  */
 'use strict';
 
+const CT_VOICE_KEYS = ['arrive', 'calc', 'd100', 'd1000', 'd200', 'd2000', 'd300', 'd500', 'end_left', 'end_right', 'exit', 'exit_left', 'exit_right', 'fork_left', 'fork_right', 'gps_lost', 'lane_center', 'lane_left', 'lane_right', 'left', 'lim100', 'lim110', 'lim120', 'lim30', 'lim40', 'lim50', 'lim60', 'lim70', 'lim80', 'lim90', 'merge', 'now', 'offroute', 'onramp', 'overspeed', 'radar', 'rb', 'rb1', 'rb2', 'rb3', 'rb4', 'rb5', 'rb6', 'rb_exit', 'reroute', 'rest4', 'rest45', 'right', 'services', 'sharp_left', 'sharp_right', 'slight_left', 'slight_right', 'start', 'straight', 'then', 'uturn', 'voice_on'];
+
 class CtAudio {
   constructor() {
     this.muted = !!CtSettings.get('muted');
     this.voice = CtSettings.get('voice') || 'system';
-    // a stored 'male'/'female' choice only makes sense when a voice pack is present
     if ((this.voice === 'male' || this.voice === 'female') && !CtAudio.hasPacks()) this.voice = 'system';
     this.ctx = null;
     this.master = null;
@@ -46,7 +47,7 @@ class CtAudio {
         this.master.connect(comp).connect(this.ctx.destination);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume();
-      this.preload(this.packName());
+      if (this.usesClips()) this.preload(this.packName());
     } catch (e) { /* no audio */ }
   }
 
@@ -58,22 +59,51 @@ class CtAudio {
 
   usesClips() { return this.voice !== 'system'; }
 
+  clipUrl(pack, key) {
+    const base = (CT_CONFIG.assetHost || '.').replace(/\/$/, '');
+    return `${base}/voice/${pack}/${key}.mp3`;
+  }
+
+  /** Loads the chosen voice only (58 small MP3 files), a few at a time. */
   async preload(pack) {
     if (!this.ctx || this.buffers[pack] || this.decoding[pack]) return;
-    const src = (window.CT_VOICE_PACKS || {})[pack];
-    if (!src) return;
+    if (!this.usesClips()) return;
+    // Build without the new Java host: clips are embedded as base64 in js/voice-*.js
+    const embedded = (window.CT_VOICE_PACKS || {})[pack];
+    if (embedded) {
+      this.decoding[pack] = true;
+      const out = {};
+      await Promise.all(Object.keys(embedded).map(async (k) => {
+        try {
+          const bin = atob(embedded[k]);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          out[k] = await this.ctx.decodeAudioData(bytes.buffer);
+        } catch (e) { /* falls back to TTS */ }
+      }));
+      Object.keys(this.buffers).forEach((p) => { if (p !== pack) delete this.buffers[p]; });
+      this.buffers[pack] = out;
+      this.decoding[pack] = false;
+      return;
+    }
     this.decoding[pack] = true;
     const out = {};
-    await Promise.all(Object.keys(src).map(async (k) => {
-      try {
-        const bin = atob(src[k]);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        out[k] = await this.ctx.decodeAudioData(bytes.buffer);
-      } catch (e) { /* bad clip: will fall back to TTS */ }
-    }));
+    const queue = CT_VOICE_KEYS.slice();
+    const worker = async () => {
+      while (queue.length) {
+        const k = queue.shift();
+        try {
+          const res = await fetch(this.clipUrl(pack, k));
+          if (!res.ok) continue;
+          out[k] = await this.ctx.decodeAudioData(await res.arrayBuffer());
+        } catch (e) { /* missing clip: that phrase falls back to TTS */ }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
     this.buffers[pack] = out;
     this.decoding[pack] = false;
+    // free the other voice
+    Object.keys(this.buffers).forEach((p) => { if (p !== pack) delete this.buffers[p]; });
   }
 
   hasClips(keys) {
@@ -151,7 +181,9 @@ class CtAudio {
     if (this.muted) return;
     const now = this.ctx ? this.ctx.currentTime : 0;
     if (this.ctx && now < this.playingUntil && priority < this.playingPriority) return;
+    if (CtNative.isInCall()) return;   // never talk over a phone call
     if (this.usesClips() && this.ctx && this.hasClips(keys)) {
+      if (!CtNative.duck(true)) return;   // audio focus refused (call / alarm): stay silent
       this.stop();
       if (this.ctx.state === 'suspended') this.ctx.resume();
       const bufs = this.buffers[this.packName()];
@@ -171,8 +203,7 @@ class CtAudio {
       });
       this.playingUntil = t;
       this.playingPriority = priority;
-      // lower the music/radio of other apps while the prompt plays (native v2.0)
-      CtNative.duck(true);
+      // focus was taken above: release it when the prompt ends
       clearTimeout(this.duckTimer);
       this.duckTimer = setTimeout(() => CtNative.duck(false), Math.max(0, (t - this.ctx.currentTime) * 1000 + 350));
       if (tail && CtSettings.get('speakStreetNames')) {
@@ -228,7 +259,7 @@ class CtAudio {
     CtSettings.set('voice', v);
     CtSettings.set('robotVoice', v === 'robot');
     CtNative.setRobotVoice(v === 'robot');
-    if (this.ctx) this.preload(this.packName());
+    if (this.ctx && this.usesClips()) this.preload(this.packName());
     return v;
   }
 
