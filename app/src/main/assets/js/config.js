@@ -29,6 +29,22 @@ window.CT_CONFIG = Object.freeze({
   // Off-route detection
   offRouteDistanceM: 80,
   rerouteMinIntervalMs: 20000,
+  // Driving camera (Google Maps / Waze style)
+  autoZoomBySpeed: [          // [min km/h, zoom] - farther view at higher speed
+    [0, 17], [35, 16.5], [60, 16], [85, 15.5], [105, 15],
+  ],
+  zoomMin: 12,
+  zoomMax: 18,
+  maneuverZoomInM: 350,       // zoom in a little when the next turn is this close
+  cleanUiSpeedKmh: 8,         // above this speed the interface goes "clean"
+  cleanUiRestoreDelayMs: 12000,
+  revealUiMs: 7000,           // tap the map in clean mode to show buttons for a while
+  // Service areas (OSM via Overpass)
+  servicesSearchRadiusM: 35000,
+  servicesRefreshDistanceM: 15000,
+  servicesMaxFromRouteM: 600,
+  // Sign panel: show the lane / signpost panel from this distance
+  signpostShowM: 2500,
 });
 
 window.CtSettings = (function () {
@@ -37,8 +53,22 @@ window.CtSettings = (function () {
     routingEngine: 'osrm',      // 'osrm' (car profile, no truck restrictions) | 'ors' (driving-hgv, needs user key)
     orsApiKey: '',              // stored only on this device (WebView localStorage), never in the repo
     cameraAlerts: true,
-    robotVoice: false,
+    robotVoice: false,          // legacy flag (migrated to voice: 'robot')
+    voice: 'system',            // 'system' (Android TTS) | 'robot' (TTS, low pitch). 'male'/'female' need optional recorded voice packs (not shipped)
+    voiceVolume: 1.6,           // WebAudio gain for the voice clips (1.0 - 2.5)
+    speakStreetNames: false,    // add street names with the device TTS after the clip
     muted: false,
+    headingUp: true,
+    map3d: false,               // tilted 3D view (heavier on phones)            // map rotates with the direction of travel
+    zoomLocked: false,          // keep the driving zoom fixed instead of auto zoom by speed
+    lockedZoom: 15.5,
+    zoomCity: 16.5,             // < 40 km/h: close, for city streets
+    zoomRoad: 14.75,            // 40-75 km/h: wide
+    zoomHighway: 13.75,         // > 75 km/h: very wide, see far ahead
+    zoomInForTurns: true,       // zoom in a bit before each maneuver
+    signDistanceM: 4000,        // show the big sign (signpost + lanes) from this distance
+    truckMaxSpeedKmh: 90,       // speed warnings use min(road limit, this)
+    speedWarnings: true,
     avgTruckSpeedKmh: 75,       // used to give a more realistic ETA for OSRM car routes
     mapStyle: 'neon',           // 'neon' (filtered OSM) | 'standard' (plain OSM)
     truck: { height: 4.0, weight: 40, length: 16.5, width: 2.55, hazmat: false },
@@ -51,6 +81,7 @@ window.CtSettings = (function () {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredCloneSafe(defaults);
       const parsed = JSON.parse(raw);
+      if (parsed.voice == null && parsed.robotVoice) parsed.voice = 'robot';
       return Object.assign(structuredCloneSafe(defaults), parsed, {
         truck: Object.assign({}, defaults.truck, parsed.truck || {}),
       });
@@ -76,6 +107,42 @@ window.CtSettings = (function () {
     set(key, value) { state[key] = value; save(); },
     all() { return structuredCloneSafe(state); },
     hasOrsKey() { return typeof state.orsApiKey === 'string' && state.orsApiKey.trim().length > 10; },
+  };
+})();
+
+/**
+ * Overpass (public OSM server) allows ~2 parallel queries per IP and answers
+ * 429/504 when busy. All app queries go through this queue, one at a time.
+ */
+window.CtOverpass = (function () {
+  let chain = Promise.resolve();
+  let busyUntil = 0;
+  async function run(query, timeoutMs) {
+    const wait = busyUntil - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    const req = () => CtUtil.fetchJson(CT_CONFIG.overpassUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'data=' + encodeURIComponent(query),
+    }, timeoutMs);
+    try {
+      return await req();
+    } catch (e) {
+      if (e.status === 429 || e.status === 504 || e.status === 502) {
+        busyUntil = Date.now() + 5000;
+        await new Promise((r) => setTimeout(r, 5000));
+        return req();
+      }
+      throw e;
+    }
+  }
+  return {
+    /** Queued query. Rejects after timeoutMs (per attempt). */
+    query(q, timeoutMs = 25000) {
+      const p = chain.then(() => run(q, timeoutMs));
+      chain = p.catch(() => {});
+      return p;
+    },
   };
 })();
 

@@ -11,12 +11,14 @@
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/cyberpunk.css">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/drive.css">
+  <link rel="stylesheet" href="css/big.css">
 </head>
 <body class="theme-neon">
 
   <div id="app-container">
 
-    <div id="map-viewport" class="mode-3d">
+    <div id="map-viewport">
       <div id="map"></div>
       <div id="map-grid-overlay"></div>
 
@@ -24,7 +26,7 @@
       <div class="neo-top-status-bar">
         <div class="neo-status-left">
           <span class="neo-gps-dot" id="neo-gps-dot"></span>
-          <span id="neo-status-system-text">GPS: ESPERANDO SEÑAL…</span>
+          <span id="neo-status-system-text" data-i18n="gps_waiting">GPS: ESPERANDO SEÑAL…</span>
         </div>
         <div class="neo-status-right">
           <span id="neo-layer-name-badge">OSM NEÓN</span>
@@ -33,225 +35,333 @@
         </div>
       </div>
 
-      <!-- Maneuver banner -->
+      <!-- Top HUD column: maneuver sign (iGO style), lanes, signpost, alerts.
+           Portrait: stacked at the top. Landscape (tablet): left side column. -->
       <header class="top-hud-bar">
-        <div class="maneuver-banner">
+        <!-- Route preview / idle banner -->
+        <div class="maneuver-banner" id="preview-banner">
           <div class="maneuver-icon-box">
             <svg id="maneuver-svg" viewBox="0 0 24 24"><path d="M12 2L4 10h5v12h6V10h5L12 2z"/></svg>
           </div>
           <div class="maneuver-info">
             <div class="maneuver-dest-row">
-              <span class="maneuver-route-prefix">RUTA:</span>
-              <span class="maneuver-dest-name" id="maneuver-dest-title">SIN DESTINO</span>
+              <span class="maneuver-route-prefix" data-i18n="route">RUTA:</span>
+              <span class="maneuver-dest-name" id="maneuver-dest-title" data-i18n="no_dest">SIN DESTINO</span>
             </div>
             <div class="maneuver-action-row">
-              <span class="maneuver-next-tag">SIGUIENTE:</span>
-              <span id="maneuver-instruction-text">Pulsa BÚSQUEDA para elegir un destino.</span>
+              <span class="maneuver-next-tag" data-i18n="next">SIGUIENTE:</span>
+              <span id="maneuver-instruction-text" data-i18n="press_search">Pulsa BÚSQUEDA para elegir un destino.</span>
             </div>
             <div class="maneuver-subtext">
-              <span class="highway-badge" id="hud-engine-badge">OSRM · COCHE</span>
+              <span class="highway-badge" id="hud-engine-badge">OSRM</span>
               <span class="maneuver-street-label" id="maneuver-street-name"></span>
               <span class="maneuver-distance-badge" id="maneuver-distance-text">--</span>
             </div>
           </div>
         </div>
+
+        <!-- Navigation sign (shown while navigating) -->
+        <section class="nav-sign" id="nav-sign" style="display:none;">
+          <div class="nav-main">
+            <div class="nav-arrow" id="nav-arrow"></div>
+            <div class="nav-info">
+              <div class="nav-dist" id="nav-dist">--</div>
+              <div class="nav-progress"><div class="nav-progress-bar" id="nav-progress-bar"></div></div>
+              <div class="nav-text" id="nav-text"></div>
+              <div class="nav-far-next" id="nav-far-next"></div>
+            </div>
+            <div class="nav-then" id="nav-then" style="display:none;">
+              <span data-i18n="then">LUEGO</span>
+              <div id="nav-then-arrow"></div>
+            </div>
+          </div>
+          <div id="nav-signpost"></div>
+          <div id="nav-lanes"></div>
+        </section>
+
+        <div class="hud-alerts-layer">
+          <!-- Speed camera alert (OpenStreetMap data) -->
+          <div class="radar-alert-card" id="hud-radar-alert" style="display:none;" data-i18n-title="silence">
+            <div class="radar-type-icon">📷</div>
+            <div class="radar-details">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span class="radar-title" data-i18n="radar_osm">RADAR (OSM)</span>
+                <span class="alert-silence-tag" data-i18n="silence">🔇 SILENCIAR</span>
+              </div>
+              <div class="radar-distance-meter" id="radar-alert-distance">-- m</div>
+              <div class="radar-note" data-i18n="osm_outdated">Dato de OpenStreetMap, puede no estar actualizado</div>
+            </div>
+            <div class="radar-speed-limit" id="radar-alert-limit">?</div>
+          </div>
+        </div>
+
+        <!-- Next services on the route (landscape side column, iGO "highway services") -->
+        <div class="next-services" id="next-services" style="display:none;">
+          <div class="next-services-title" data-i18n="poi_next_services">PRÓXIMOS SERVICIOS</div>
+          <div id="next-services-list"></div>
+        </div>
       </header>
 
-      <!-- Decorative radar sweep: opens the side panel -->
-      <div class="radar-sweep-widget" id="btn-radar-widget" title="Panel de radares y ajustes">
-        <div class="radar-crosshair-h"></div>
-        <div class="radar-crosshair-v"></div>
-        <div class="radar-sweep-line"></div>
-        <div class="radar-sweep-center"></div>
-      </div>
 
       <div class="silence-toast" id="app-toast"></div>
 
-      <div class="hud-alerts-layer">
-        <!-- Speed camera alert (OpenStreetMap data) -->
-        <div class="radar-alert-card" id="hud-radar-alert" style="display:none;" title="Toca para silenciar">
-          <div class="radar-type-icon">📷</div>
-          <div class="radar-details">
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span class="radar-title">RADAR (OSM)</span>
-              <span class="alert-silence-tag">🔇 SILENCIAR</span>
-            </div>
-            <div class="radar-distance-meter" id="radar-alert-distance">-- m</div>
-            <div style="font-size:11px; color:#aaa;">Dato de OpenStreetMap, puede no estar actualizado</div>
-          </div>
-          <div class="radar-speed-limit" id="radar-alert-limit">?</div>
-        </div>
-      </div>
-
-      <button class="floating-recenter-btn" id="btn-floating-recenter" title="Re-centrar en el vehículo">
+      <button class="floating-recenter-btn" id="btn-floating-recenter">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-        <span>RE-CENTRAR</span>
+        <span data-i18n="recenter">RE-CENTRAR</span>
       </button>
 
-      <!-- Left toolbar -->
-      <div class="lateral-toolbar lateral-left">
-        <button class="cyber-btn-action" id="btn-open-menu" title="Panel">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-          <span>MENÚ</span>
-        </button>
-        <button class="cyber-btn-action highlight-btn" id="btn-open-search" title="Buscar destino">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <span>BÚSQUEDA</span>
-        </button>
-        <button class="cyber-btn-action active-3d" id="btn-toggle-3d" title="Vista 3D / 2D">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
-          <span id="btn-3d-label">MAPA 3D</span>
-        </button>
-        <button class="cyber-btn-action alerts-btn" id="btn-toggle-cameras" title="Avisos de radares (OSM)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span id="cameras-label">RADARES</span>
-        </button>
-        <button class="cyber-btn-action" id="btn-toggle-sidebar" title="Ajustes">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>AJUSTES</span>
-        </button>
+
+      <!-- No GPS yet: clear message + retry -->
+      <div class="gps-help" id="gps-help" style="display:none;">
+        <span class="gps-help-icon">📡</span>
+        <span class="gps-help-text" data-i18n="gps_help">Sin señal GPS todavía.</span>
+        <button class="gps-help-btn" id="btn-gps-retry" data-i18n="gps_retry">ACTIVAR GPS</button>
       </div>
 
-      <!-- Right toolbar -->
-      <div class="lateral-toolbar lateral-right">
-        <button class="cyber-btn-action" id="btn-toggle-map-layer" title="Estilo de mapa">
-          <span style="font-size:16px;">🌐</span>
-          <span id="map-layer-label">CAPAS</span>
-        </button>
-        <button class="cyber-btn-action" id="btn-recenter-map" title="Centrar en mi ubicación">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-          <span>GPS</span>
-        </button>
-        <button class="cyber-btn-action highlight-btn" id="btn-toggle-voice" title="Voz robot / normal">
-          <span style="font-size:16px;">🤖</span>
-          <span id="voice-label">VOZ</span>
-        </button>
-        <button class="cyber-btn-action mute-btn" id="btn-toggle-mute" title="Silenciar / activar sonido">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-          <span id="mute-label">SONIDO</span>
-        </button>
-        <button class="cyber-btn-action" id="btn-toggle-hud" title="Modo reflejo en parabrisas">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 16l-4-4m0 0l4-4m-4 4h18M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
-          <span>HUD</span>
-        </button>
+      <!-- Route calculation in progress -->
+      <div class="busy-overlay" id="busy-overlay" style="display:none;">
+        <div class="busy-box"><div class="busy-spinner"></div><span id="busy-text">…</span></div>
       </div>
 
-      <!-- Bottom cockpit -->
+
+
+      <!-- Bottom: attribution, start button and the 4 big action buttons -->
       <footer class="bottom-cockpit-bar neo-cockpit-layout">
-        <div id="map-attribution">
-          © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ·
-          <a href="https://leafletjs.com">Leaflet</a> ·
-          <span id="attribution-routing"><a href="https://project-osrm.org">OSRM</a></span>
+        <div class="route-honesty-note" id="route-honesty-note" style="display:none;" data-i18n="honesty"></div>
+        <div class="footer-controls">
+      <!-- Speed limit sign + live speed (Waze style), left bottom -->
+      <div class="speed-cluster" id="speed-cluster">
+        <div class="limit-sign" id="limit-sign" style="display:none;"><span id="limit-value">--</span></div>
+        <div class="speed-bubble" id="speed-bubble"><b id="speed-bubble-value">--</b><small>km/h</small></div>
+      </div>
+      <!-- Map controls (right): big and spaced for use in the cab -->
+          <div class="drive-controls" id="drive-controls">
+            <button class="dc-btn dc-compass" id="btn-compass" data-i18n-title="compass_hint">
+              <svg viewBox="0 0 40 40" width="40" height="40"><g id="compass-needle"><polygon points="20,4 25,20 20,17 15,20" fill="#ff1e56"/><polygon points="20,36 25,20 20,23 15,20" fill="#cfe9ff"/></g><circle cx="20" cy="20" r="2.4" fill="#05070c"/></svg>
+              <span id="compass-label">MARCHA</span>
+            </button>
+            <div class="dc-zoom">
+              <button class="dc-btn dc-small" id="btn-zoom-in">＋</button>
+              <button class="dc-btn dc-lock" id="btn-zoom-lock"><span id="zoom-lock-icon">🔓</span><span id="zoom-lock-label">AUTO</span></button>
+              <button class="dc-btn dc-small" id="btn-zoom-out">－</button>
+            </div>
+            <button class="dc-btn" id="btn-recenter-map">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+              <span>GPS</span>
+            </button>
+          </div>
         </div>
-        <div class="route-honesty-note" id="route-honesty-note" style="display:none;">
-          ⚠️ Ruta de COCHE (OSRM): no tiene en cuenta altura, peso ni restricciones para camiones. Comprueba la señalización.
+        <div class="footer-data">
+          <button class="igo-menu-btn" id="btn-open-menu">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            <span data-i18n="menu">MENÚ</span>
+          </button>
+        <div class="street-bar" id="street-bar"><span id="hud-current-road">--</span></div>
+      <!-- iGO style data panel: speed / distance / arrival, bottom right -->
+      <div class="igo-data" id="igo-data">
+        <div class="igo-row"><span class="igo-k" data-i18n="igo_speed">VELOCIDAD</span><span class="igo-v"><b id="igo-speed">--</b><small>km/h</small></span></div>
+        <div class="igo-row"><span class="igo-k" data-i18n="igo_dist">DISTANCIA</span><span class="igo-v"><b id="igo-dist">--</b><small id="igo-dist-unit">km</small></span></div>
+        <div class="igo-row"><span class="igo-k" data-i18n="igo_eta">LLEGADA</span><span class="igo-v"><b id="igo-eta">--:--</b><small id="igo-remaining"></small></span></div>
+      </div>
         </div>
         <div class="cockpit-start-row">
-          <button class="cyber-btn-start-route" id="btn-start-route" title="Iniciar / finalizar navegación" disabled>
+          <button class="cyber-btn-start-route" id="btn-start-route" disabled>
             <span class="start-btn-icon" id="start-btn-icon">▶</span>
-            <span class="start-btn-label" id="start-btn-text">ELIGE UN DESTINO</span>
+            <span class="start-btn-label" id="start-btn-text" data-i18n="choose_dest">ELIGE UN DESTINO</span>
           </button>
         </div>
-
-        <div class="neo-cockpit-grid">
-          <div class="neo-module-card module-speed">
-            <div class="neo-card-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></div>
-            <div class="neo-card-content">
-              <div class="neo-card-label">VELOCIDAD:</div>
-              <div class="neo-card-value"><span class="neo-val-big" id="hud-speed-value">--</span><span class="neo-val-unit">KM/H</span></div>
-              <div class="neo-card-sub" id="hud-gps-accuracy">Precisión GPS: --</div>
-            </div>
-          </div>
-          <div class="neo-module-card module-distance">
-            <div class="neo-card-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
-            <div class="neo-card-content">
-              <div class="neo-card-label">DISTANCIA DESTINO:</div>
-              <div class="neo-card-value"><span class="neo-val-big" id="stat-route-distance">--</span><span class="neo-val-unit">KM</span></div>
-              <div class="neo-card-sub">(ETA: <span id="stat-route-eta">--:--</span>)</div>
-            </div>
-          </div>
-          <div class="neo-module-card module-time">
-            <div class="neo-card-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
-            <div class="neo-card-content">
-              <div class="neo-card-label">TIEMPO:</div>
-              <div class="neo-card-value"><span class="neo-val-big" id="stat-route-time">--</span><span class="neo-val-unit">MIN</span></div>
-              <div class="neo-card-sub">Conducción: <span id="tacho-time-display">0h 00m</span></div>
-            </div>
-          </div>
-          <div class="neo-module-card module-street">
-            <div class="neo-card-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg></div>
-            <div class="neo-card-content">
-              <div class="neo-card-label">CALLE ACTUAL:</div>
-              <div class="neo-card-street" id="hud-current-road">--</div>
-              <div class="neo-card-sub" id="hud-current-place"></div>
-            </div>
-          </div>
+        <div id="map-attribution">
+          © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ·
+          <a href="https://leafletjs.com">Leaflet</a> ·
+          <span id="attribution-routing"><a href="https://project-osrm.org">OSRM</a></span>
         </div>
       </footer>
     </div>
 
+    <!-- iGO-style navigation menu: big tiles -->
+    <div class="nav-menu" id="nav-menu">
+      <div class="nav-menu-head">
+        <span class="nav-menu-title">CYBERTRUCK <b>GPS</b></span>
+        <span class="nav-menu-clock" id="menu-clock">--:--</span>
+      </div>
+      <div class="nav-menu-grid">
+        <button class="nm-tile nm-primary" id="nm-search"><span class="nm-icon">🔎</span><span class="nm-label" data-i18n="m_search">BUSCAR DIRECCIÓN</span><span class="nm-sub" data-i18n="m_search_sub">Escribe o dicta 🎤</span></button>
+        <button class="nm-tile" id="nm-pois"><span class="nm-icon">⛽</span><span class="nm-label" data-i18n="m_places">LUGARES</span><span class="nm-sub" data-i18n="m_places_sub">Áreas, parkings, logística</span></button>
+        <button class="nm-tile" id="nm-recents"><span class="nm-icon">🕑</span><span class="nm-label" data-i18n="recents">RECIENTES</span><span class="nm-sub" data-i18n="m_recents_sub">Últimos destinos</span></button>
+        <button class="nm-tile" id="nm-route"><span class="nm-icon">🛣</span><span class="nm-label" data-i18n="m_route">RUTA</span><span class="nm-sub" id="nm-route-sub">--</span></button>
+        <button class="nm-tile" id="nm-where"><span class="nm-icon">📍</span><span class="nm-label" data-i18n="m_where">¿DÓNDE ESTOY?</span><span class="nm-sub" data-i18n="m_where_sub">Coordenadas, dirección, ayuda</span></button>
+        <button class="nm-tile" id="nm-sound"><span class="nm-icon" id="nm-sound-icon">🔊</span><span class="nm-label" id="nm-sound-label">SONIDO</span><span class="nm-sub" id="nm-voice-sub">HOMBRE</span></button>
+        <button class="nm-tile" id="nm-settings"><span class="nm-icon">⚙</span><span class="nm-label" data-i18n="m_settings">AJUSTES Y VISTA</span><span class="nm-sub" data-i18n="m_settings_sub">Camión, voz, idioma, 2D/3D</span></button>
+        <button class="nm-tile nm-map" id="nm-close"><span class="nm-icon">🗺</span><span class="nm-label" data-i18n="m_back">VOLVER AL MAPA</span><span class="nm-sub" id="nm-map-sub"></span></button>
+      </div>
+    </div>
+
+    <!-- Where am I? (iGO) -->
+    <div class="route-panel where-panel" id="where-panel">
+      <div class="rp-head"><span data-i18n="m_where">¿DÓNDE ESTOY?</span><button class="rp-close" id="wp-close">✕</button></div>
+      <div class="rp-dest" id="wp-address">--</div>
+      <div class="wp-coords" id="wp-coords">--</div>
+      <div class="rp-stats">
+        <div class="rp-stat"><span class="rp-k" data-i18n="igo_speed">VELOCIDAD</span><b id="wp-speed">--</b></div>
+        <div class="rp-stat"><span class="rp-k">GPS</span><b id="wp-acc">--</b></div>
+        <div class="rp-stat"><span class="rp-k" data-i18n="m_heading">RUMBO</span><b id="wp-heading">--</b></div>
+      </div>
+      <div class="search-section-title" data-i18n="m_help_near">AYUDA CERCA</div>
+      <div class="rp-actions">
+        <button class="rp-btn" data-help="repair">🔧 <span data-i18n="poi_repair">Talleres</span></button>
+        <button class="rp-btn" data-help="truckfuel">⛽ <span data-i18n="poi_truckfuel">Gasolineras</span></button>
+        <button class="rp-btn" data-help="police">🚓 <span data-i18n="poi_police">Policía</span></button>
+        <button class="rp-btn" data-help="hospital">🏥 <span data-i18n="poi_hospital">Urgencias</span></button>
+      </div>
+    </div>
+
+    <!-- iGO-style route summary -->
+    <div class="route-panel" id="route-panel">
+      <div class="rp-head"><span data-i18n="m_route">RUTA</span><button class="rp-close" id="rp-close">✕</button></div>
+      <div class="rp-dest" id="rp-dest">--</div>
+      <div class="rp-stats">
+        <div class="rp-stat"><span class="rp-k" data-i18n="igo_dist">DISTANCIA</span><b id="rp-dist">--</b></div>
+        <div class="rp-stat"><span class="rp-k" data-i18n="time">TIEMPO</span><b id="rp-time">--</b></div>
+        <div class="rp-stat"><span class="rp-k" data-i18n="igo_eta">LLEGADA</span><b id="rp-eta">--</b></div>
+      </div>
+      <div class="rp-engine" id="rp-engine"></div>
+      <div class="rp-stops" id="rp-stops"></div>
+      <div class="rp-alts" id="rp-alt-list"></div>
+      <div class="rp-actions">
+        <button class="rp-btn rp-go" id="rp-start"><span>▶</span> <span id="rp-start-label" data-i18n="start_route">INICIAR RUTA</span></button>
+        <button class="rp-btn" id="rp-overview"><span>🗺</span> <span data-i18n="m_overview">VER RUTA ENTERA</span></button>
+        <button class="rp-btn" id="rp-alts"><span>🔀</span> <span data-i18n="m_alts">ALTERNATIVAS</span></button>
+        <button class="rp-btn" id="rp-addstop"><span>➕</span> <span data-i18n="m_addstop">AÑADIR PARADA</span></button>
+        <button class="rp-btn rp-danger" id="rp-cancel"><span>✖</span> <span data-i18n="m_cancel">BORRAR RUTA</span></button>
+      </div>
+    </div>
+
+    <!-- POI panel (iGO style list, cyberpunk look) -->
+    <aside class="poi-panel" id="poi-panel">
+      <div class="poi-head">
+        <span data-i18n="poi_title">PUNTOS DE INTERÉS · TRANSPORTE</span>
+        <button id="btn-close-pois" class="cyber-btn-icon" style="width:34px; height:34px;">✕</button>
+      </div>
+      <div class="poi-cats" id="poi-cats"></div>
+      <div class="poi-list" id="poi-list"></div>
+      <div class="notice-text poi-note" data-i18n="poi_note">Datos de OpenStreetMap: la cobertura varía y puede no estar al día.</div>
+    </aside>
+
     <!-- Side panel: settings, vehicle profile, driving time, speed cameras -->
     <aside id="tablet-telemetry-sidebar">
       <div class="sidebar-title">
-        <span>PANEL Y AJUSTES</span>
+        <span data-i18n="panel_title">PANEL Y AJUSTES</span>
         <button id="btn-close-sidebar" class="cyber-btn-icon" style="width:32px; height:32px;">✕</button>
       </div>
 
       <div class="truck-profile-card">
-        <div class="card-heading">MOTOR DE RUTAS</div>
+        <div class="card-heading" data-i18n="view">VISTA</div>
+        <div class="view-grid">
+          <button class="view-btn" id="btn-toggle-3d"><span class="vb-icon">🗺</span><span id="btn-3d-label">MAPA 2D</span></button>
+          <button class="view-btn" id="btn-toggle-map-layer"><span class="vb-icon">🌐</span><span id="map-layer-label">NEÓN</span></button>
+          <button class="view-btn" id="btn-toggle-cameras"><span class="vb-icon">📷</span><span data-i18n="radars">RADARES</span></button>
+          <button class="view-btn" id="btn-toggle-voice"><span class="vb-icon" id="voice-icon">🧔</span><span id="voice-label">HOMBRE</span></button>
+          <button class="view-btn" id="btn-toggle-hud"><span class="vb-icon">↔</span><span data-i18n="hud_mode">HUD parabrisas</span></button>
+        </div>
+      </div>
+
+      <div class="truck-profile-card">
+        <div class="card-heading" data-i18n="zoom_title">ZOOM DEL MAPA</div>
+        <div class="zoom-cal" data-key="zoomCity"><label data-i18n="zoom_city">Ciudad</label><div class="zc-row"><span class="zc-end" data-i18n="zoom_far">LEJOS</span><input type="range" min="12" max="18" step="0.25"><span class="zc-end" data-i18n="zoom_near">CERCA</span><b class="zc-val">--</b><button class="cyber-btn-small zc-test" data-i18n="zoom_test">PROBAR</button></div></div>
+        <div class="zoom-cal" data-key="zoomRoad"><label data-i18n="zoom_road">Carretera</label><div class="zc-row"><span class="zc-end" data-i18n="zoom_far">LEJOS</span><input type="range" min="12" max="18" step="0.25"><span class="zc-end" data-i18n="zoom_near">CERCA</span><b class="zc-val">--</b><button class="cyber-btn-small zc-test" data-i18n="zoom_test">PROBAR</button></div></div>
+        <div class="zoom-cal" data-key="zoomHighway"><label data-i18n="zoom_highway">Autovía</label><div class="zc-row"><span class="zc-end" data-i18n="zoom_far">LEJOS</span><input type="range" min="12" max="18" step="0.25"><span class="zc-end" data-i18n="zoom_near">CERCA</span><b class="zc-val">--</b><button class="cyber-btn-small zc-test" data-i18n="zoom_test">PROBAR</button></div></div>
+        <label class="settings-check"><input type="checkbox" id="setting-zoom-turns"> <span data-i18n="zoom_turns">Acercar el mapa antes de cada giro</span></label>
+        <div class="settings-row">
+          <label for="setting-sign-dist" data-i18n="sign_dist">Mostrar el próximo desvío desde</label>
+          <div class="seg-control" id="sign-dist-seg"><button data-m="3000">3 km</button><button data-m="4000">4 km</button><button data-m="5000">5 km</button></div>
+        </div>
+        <button class="cyber-btn-small" id="btn-zoom-reset" style="margin-top:10px;" data-i18n="zoom_reset">VALORES DE FÁBRICA</button>
+      </div>
+
+      <div class="truck-profile-card">
+        <div class="card-heading" data-i18n="language">IDIOMA</div>
+        <div class="seg-control" id="lang-seg"></div>
+      </div>
+
+      <div class="truck-profile-card">
+        <div class="card-heading" data-i18n="voice_title">VOZ DE NAVEGACIÓN</div>
+        <div class="seg-control" id="voice-seg">
+          <button data-voice="robot" data-i18n="voice_robot">ROBOT</button>
+          <button data-voice="system" data-i18n="voice_system">SISTEMA</button>
+        </div>
+        <div class="settings-row">
+          <label for="setting-voice-volume" data-i18n="volume" hidden>Volumen de la voz</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="range" id="setting-voice-volume" min="0.6" max="2.5" step="0.1" style="flex:1;" hidden>
+            <button id="btn-test-voice" class="cyber-btn-small" data-i18n="test_voice">PROBAR VOZ</button>
+          </div>
+        </div>
+        <label class="settings-check"><input type="checkbox" id="setting-street-names"> <span data-i18n="street_names">Decir nombres de calles</span></label>
+        <div class="notice-text" data-i18n="voice_note"></div>
+      </div>
+
+      <div class="truck-profile-card">
+        <div class="card-heading" data-i18n="map_title">MAPA Y CONDUCCIÓN</div>
+        <label class="settings-check"><input type="checkbox" id="setting-heading-up"> <span data-i18n="heading_setting">Mapa en sentido de la marcha</span></label>
+        <label class="settings-check"><input type="checkbox" id="setting-speed-warn"> <span data-i18n="speed_warn">Aviso de exceso de velocidad</span></label>
+        <div class="settings-row">
+          <label for="setting-truck-max" data-i18n="truck_max">Velocidad máxima del camión (km/h)</label>
+          <input type="number" id="setting-truck-max" class="settings-input" min="60" max="130" step="5">
+        </div>
+      </div>
+
+      <div class="truck-profile-card">
+        <div class="card-heading" data-i18n="routing_engine">MOTOR DE RUTAS</div>
         <select id="setting-routing-engine" class="settings-input">
-          <option value="osrm">OSRM · perfil COCHE (sin restricciones de camión)</option>
-          <option value="ors">OpenRouteService · CAMIÓN (driving-hgv, requiere clave)</option>
+          <option value="osrm" data-i18n="osrm_opt">OSRM · perfil COCHE (sin restricciones de camión)</option>
+          <option value="ors" data-i18n="ors_opt">OpenRouteService · CAMIÓN (driving-hgv, requiere clave)</option>
         </select>
         <div id="ors-key-row" class="settings-row">
-          <label for="setting-ors-key">Clave API de OpenRouteService (se guarda solo en este dispositivo)</label>
+          <label for="setting-ors-key" data-i18n="ors_key">Clave API de OpenRouteService (se guarda solo en este dispositivo)</label>
           <div style="display:flex; gap:6px;">
-            <input type="password" id="setting-ors-key" class="settings-input" placeholder="(tu clave de openrouteservice.org)" autocomplete="off" spellcheck="false">
-            <button id="btn-save-ors-key" class="cyber-btn-small">GUARDAR</button>
+            <input type="password" id="setting-ors-key" class="settings-input" placeholder="(openrouteservice.org)" autocomplete="off" spellcheck="false">
+            <button id="btn-save-ors-key" class="cyber-btn-small" data-i18n="save">GUARDAR</button>
           </div>
         </div>
         <div class="notice-text" id="engine-notice"></div>
         <div class="settings-row">
-          <label for="setting-avg-speed">Velocidad media del camión para el ETA (km/h)</label>
+          <label for="setting-avg-speed" data-i18n="avg_speed">Velocidad media del camión para el ETA (km/h)</label>
           <input type="number" id="setting-avg-speed" class="settings-input" min="30" max="100" step="5">
         </div>
-        <label class="settings-check"><input type="checkbox" id="setting-camera-alerts"> Avisos de radares de OpenStreetMap</label>
+        <label class="settings-check"><input type="checkbox" id="setting-camera-alerts"> <span data-i18n="camera_alerts">Avisos de radares de OpenStreetMap</span></label>
       </div>
 
       <div class="truck-profile-card">
-        <div class="card-heading">VEHÍCULO <span class="dim">(solo se usa con OpenRouteService)</span></div>
+        <div class="card-heading"><span data-i18n="vehicle">VEHÍCULO</span> <span class="dim" data-i18n="vehicle_note">(solo se usa con OpenRouteService)</span></div>
         <div class="truck-profile-grid">
-          <div class="truck-spec-box"><label>ALTURA (M)</label><input type="number" id="truck-height" step="0.05" min="2.0" max="4.8"></div>
-          <div class="truck-spec-box"><label>PESO / MMA (T)</label><input type="number" id="truck-weight" step="0.5" min="3.5" max="60"></div>
-          <div class="truck-spec-box"><label>LONGITUD (M)</label><input type="number" id="truck-length" step="0.5" min="6" max="25.25"></div>
-          <div class="truck-spec-box"><label>ANCHURA (M)</label><input type="number" id="truck-width" step="0.05" min="2" max="3"></div>
+          <div class="truck-spec-box"><label data-i18n="height">ALTURA (M)</label><input type="number" id="truck-height" step="0.05" min="2.0" max="4.8"></div>
+          <div class="truck-spec-box"><label data-i18n="weight">PESO / MMA (T)</label><input type="number" id="truck-weight" step="0.5" min="3.5" max="60"></div>
+          <div class="truck-spec-box"><label data-i18n="length">LONGITUD (M)</label><input type="number" id="truck-length" step="0.5" min="6" max="25.25"></div>
+          <div class="truck-spec-box"><label data-i18n="width">ANCHURA (M)</label><input type="number" id="truck-width" step="0.05" min="2" max="3"></div>
         </div>
-        <label class="settings-check"><input type="checkbox" id="truck-hazmat"> Mercancías peligrosas (ADR)</label>
+        <label class="settings-check"><input type="checkbox" id="truck-hazmat"> <span data-i18n="hazmat">Mercancías peligrosas (ADR)</span></label>
       </div>
 
       <div class="truck-profile-card">
-        <div class="card-heading" style="color:var(--neon-green);">ASISTENTE DE TIEMPO DE CONDUCCIÓN</div>
+        <div class="card-heading" style="color:var(--neon-green);" data-i18n="timer_title">ASISTENTE DE TIEMPO DE CONDUCCIÓN</div>
         <div style="display:flex; justify-content:space-between; font-size:12px;">
-          <span>Estado: <b style="color:var(--neon-green);" id="tacho-status-text">PARADO</b></span>
-          <span>Continuo: <b style="color:#fff;" id="tacho-drive-time">0h 00m</b></span>
+          <span><span data-i18n="state">Estado:</span> <b style="color:var(--neon-green);" id="tacho-status-text">--</b></span>
+          <span><span data-i18n="continuous">Continuo:</span> <b style="color:#fff;" id="tacho-drive-time">0h 00m</b></span>
         </div>
         <div class="tacho-progress-track" style="margin-top:8px;"><div class="tacho-progress-bar" id="tacho-progress-bar" style="width:0%;"></div></div>
-        <div class="notice-text">Orientativo (referencia 4h30 del Reglamento CE 561/2006). No es un tacógrafo ni tiene validez legal.</div>
-        <button id="btn-reset-timer" class="cyber-btn-small" style="margin-top:6px;">REINICIAR CONTADOR</button>
+        <div class="notice-text" data-i18n="timer_note"></div>
+        <button id="btn-reset-timer" class="cyber-btn-small" style="margin-top:6px;" data-i18n="reset_timer">REINICIAR CONTADOR</button>
       </div>
 
       <div class="radars-list-box">
         <div style="font-weight:700; color:var(--neon-red); font-size:13px; display:flex; justify-content:space-between; align-items:center;">
-          <span>RADARES CERCANOS (OPENSTREETMAP)</span>
+          <span data-i18n="radars_nearby">RADARES CERCANOS (OPENSTREETMAP)</span>
           <span class="dim" id="cameras-count" style="font-size:10px;"></span>
         </div>
         <div class="radars-list-scroll" id="sidebar-radars-list"></div>
       </div>
 
-      <div class="notice-text about-text">
-        CyberTruck GPS · MIT · Mapas © OpenStreetMap contributors (ODbL) · Rutas: OSRM / OpenRouteService · Geocodificación: Nominatim · Radares: OSM vía Overpass.
-        Úsalo como apoyo: la señalización y la normativa vial siempre prevalecen.
-      </div>
+      <div class="notice-text about-text" data-i18n="about"></div>
     </aside>
   </div>
 
@@ -261,30 +371,37 @@
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div style="display:flex; align-items:center; gap:8px;">
           <span style="font-size:22px;">🚚</span>
-          <h2 style="font-size:18px; color:var(--neon-cyan); letter-spacing:1px; margin:0;">BUSCAR DESTINO</h2>
+          <h2 style="font-size:18px; color:var(--neon-cyan); letter-spacing:1px; margin:0;" data-i18n="search_title">BUSCAR DESTINO</h2>
         </div>
         <button id="btn-close-modal" class="cyber-btn-icon" style="width:38px; height:38px; font-size:18px;">✕</button>
       </div>
-      <div style="font-size:12px; color:var(--neon-green); margin-top:2px;">📍 Origen: <b id="search-origin-text">esperando GPS…</b></div>
+      <div style="font-size:12px; color:var(--neon-green); margin-top:2px;"><span data-i18n="origin">📍 Origen:</span> <b id="search-origin-text">--</b></div>
 
       <form id="search-form" style="margin-top:8px;">
         <div class="cyber-search-input-box">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--neon-cyan)" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input type="text" id="search-input-field" placeholder="Ciudad, polígono, calle o dirección…" autocomplete="off">
+          <input type="text" id="search-input-field" data-i18n-ph="search_ph" placeholder="Ciudad, polígono, calle o dirección…" autocomplete="off">
           <button type="button" id="btn-clear-search" class="cyber-btn-icon" style="width:28px; height:28px; font-size:14px;">✕</button>
+          <button type="button" id="btn-mic" class="mic-btn" data-i18n-title="mic_hint">🎤</button>
         </div>
-        <button type="submit" id="btn-do-search" class="cyber-btn-search"><span>🔎 BUSCAR</span></button>
+        <button type="submit" id="btn-do-search" class="cyber-btn-search"><span data-i18n="do_search">🔎 BUSCAR</span></button>
       </form>
 
+      <div class="mic-hint" id="mic-hint" style="display:none;" data-i18n="mic_hint"></div>
       <div class="search-results" id="search-results"></div>
 
+      <div id="recent-block" style="display:none;">
+        <div class="search-section-title" data-i18n="recents">RECIENTES</div>
+        <div class="search-results" id="recent-list"></div>
+      </div>
+
       <div>
-        <div style="font-size:11px; color:var(--text-dim); margin:8px 0; text-transform:uppercase; letter-spacing:1px;">Destinos rápidos (ejemplos):</div>
+        <div class="search-section-title" data-i18n="quick">Destinos rápidos (ejemplos):</div>
         <div class="quick-destinations-chips">
-          <button class="chip-btn" data-name="Madrid (Mercamadrid)" data-lat="40.3650" data-lng="-3.6600">📍 Madrid Mercamadrid</button>
+          <button class="chip-btn" data-name="Mercamadrid" data-lat="40.3650" data-lng="-3.6600">📍 Mercamadrid</button>
+          <button class="chip-btn" data-name="Mercabarna" data-lat="41.3420" data-lng="2.1290">📍 Mercabarna</button>
           <button class="chip-btn" data-name="Zaragoza PLAZA" data-lat="41.6350" data-lng="-0.9850">📍 Zaragoza PLAZA</button>
           <button class="chip-btn" data-name="Valencia Puerto" data-lat="39.4600" data-lng="-0.3400">📍 Valencia Puerto</button>
-          <button class="chip-btn" data-name="Barcelona ZAL Port" data-lat="41.3450" data-lng="2.1250">📍 Barcelona ZAL Port</button>
           <button class="chip-btn" data-name="La Jonquera (frontera)" data-lat="42.4180" data-lng="2.8750">📍 La Jonquera (AP-7)</button>
         </div>
       </div>
@@ -293,12 +410,16 @@
 
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/native.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/driving-timer.js"></script>
   <script src="js/routing.js"></script>
+  <script src="js/signs.js"></script>
   <script src="js/cameras.js"></script>
+  <script src="js/pois.js"></script>
   <script src="js/geocode.js"></script>
+  <script src="js/camera.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

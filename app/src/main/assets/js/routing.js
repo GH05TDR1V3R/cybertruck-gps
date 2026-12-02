@@ -10,37 +10,88 @@
  *
  * Both return the same normalised route object:
  *   { engine, truckAware, destinationName, coordinates: [[lat, lng], ...],
- *     distanceM, durationS, steps: [{ text, name, distanceM, location: [lat, lng] }] }
+ *     distanceM, durationS, maxspeeds: (number|null)[] | null,
+ *     steps: [{ text, name, distanceM, location: [lat, lng],
+ *               type, modifier, exit, lanes, destinations, exitRef, ref }] }
+ *
+ * type/modifier follow OSRM v5 vocabulary for both engines, so the sign panel,
+ * the arrows and the voice can be built from structured data instead of text.
  */
 'use strict';
 
 class CtRouter {
-  async route(from, to, destinationName) {
+  /** via: optional [[lat, lng], ...] intermediate stops (e.g. a service area). */
+  async route(from, to, destinationName, via = []) {
     const engine = CtSettings.get('routingEngine');
     if (engine === 'ors') {
       if (!CtSettings.hasOrsKey()) {
         throw new Error('Falta la clave de OpenRouteService. Añádela en Ajustes o usa OSRM.');
       }
-      return this.routeOrs(from, to, destinationName);
+      return this.routeOrs(from, to, destinationName, via);
     }
-    return this.routeOsrm(from, to, destinationName);
+    return this.routeOsrm(from, to, destinationName, via);
   }
 
-  async routeOsrm(from, to, destinationName) {
-    const url = `${CT_CONFIG.osrmRouteUrl}${from[1]},${from[0]};${to[1]},${to[0]}` +
-      '?overview=full&geometries=geojson&steps=true';
-    const data = await CtUtil.fetchJson(url, {}, 12000);
+  /** Up to 3 alternative routes (OSRM; only without intermediate stops). */
+  async alternatives(from, to, destinationName) {
+    if (CtSettings.get('routingEngine') === 'ors') return [];
+    return this.routeOsrm(from, to, destinationName, [], true);
+  }
+
+  async routeOsrm(from, to, destinationName, via, all = false) {
+    const pts = [from, ...via, to].map((p) => `${p[1]},${p[0]}`).join(';');
+    const base = `${CT_CONFIG.osrmRouteUrl}${pts}?overview=full&geometries=geojson&steps=true${all ? '&alternatives=3' : ''}`;
+    let data;
+    try {
+      data = await CtUtil.fetchJson(`${base}&annotations=maxspeed`, {}, 12000);
+    } catch (e) {
+      // some OSRM builds reject the maxspeed annotation: retry without it
+      if (e.status === 400) data = await CtUtil.fetchJson(base, {}, 12000);
+      else throw e;
+    }
     if (!data.routes || !data.routes.length) throw new Error('OSRM no encontró ruta');
-    const r = data.routes[0];
+    if (all) return data.routes.map((r) => this.normaliseOsrm(r, destinationName));
+    return this.normaliseOsrm(data.routes[0], destinationName);
+  }
+
+  normaliseOsrm(r, destinationName) {
+    const coordinates = r.geometry.coordinates.map((c) => [c[1], c[0]]);
     const steps = [];
-    (r.legs || []).forEach((leg) => (leg.steps || []).forEach((s) => {
+    const legs = r.legs || [];
+    legs.forEach((leg, li) => (leg.steps || []).forEach((s) => {
+      const m = s.maneuver || {};
+      // Intermediate "arrive" of a via leg = the stop itself; keep only the last arrival.
+      if (m.type === 'arrive' && li < legs.length - 1) {
+        m.type = 'waypoint';
+      }
+      if (m.type === 'depart' && li > 0) return;
+      const inter = (s.intersections && s.intersections[0]) || {};
       steps.push({
         text: CtRouter.osrmInstruction(s),
-        name: s.name || s.ref || '',
+        name: s.name || '',
+        ref: s.ref || '',
         distanceM: s.distance,
-        location: [s.maneuver.location[1], s.maneuver.location[0]],
+        location: [m.location[1], m.location[0]],
+        type: m.type,
+        modifier: m.modifier || '',
+        exit: m.exit || null,
+        turnAngle: (m.bearing_before != null && m.bearing_after != null)
+          ? ((m.bearing_after - m.bearing_before + 540) % 360) - 180 : null,
+        exitRef: s.exits ? String(s.exits).split(';')[0] : '',
+        destinations: s.destinations || '',
+        rotaryName: s.rotary_name || '',
+        lanes: Array.isArray(inter.lanes) ? inter.lanes.map((l) => ({ indications: l.indications || [], valid: !!l.valid })) : null,
       });
     }));
+    // Per-segment speed limits from OSM (only when the server returned them).
+    let maxspeeds = null;
+    const ms = [];
+    legs.forEach((leg) => {
+      const a = leg.annotation && leg.annotation.maxspeed;
+      if (Array.isArray(a)) a.forEach((v) => ms.push(v && typeof v.speed === 'number' ? (v.unit === 'mph' ? Math.round(v.speed * 1.609) : v.speed) : null));
+    });
+    if (ms.length === coordinates.length - 1) maxspeeds = ms;
+
     // OSRM car durations are too optimistic for a heavy vehicle: use the slower of
     // the OSRM estimate and distance / average truck speed from settings.
     const avg = Math.max(30, Number(CtSettings.get('avgTruckSpeedKmh')) || 75);
@@ -48,20 +99,22 @@ class CtRouter {
       engine: 'osrm',
       truckAware: false,
       destinationName,
-      coordinates: r.geometry.coordinates.map((c) => [c[1], c[0]]),
+      coordinates,
       distanceM: r.distance,
       durationS: Math.max(r.duration, r.distance / (avg / 3.6)),
+      maxspeeds,
       steps,
     };
   }
 
-  async routeOrs(from, to, destinationName) {
+  async routeOrs(from, to, destinationName, via) {
     const t = CtSettings.get('truck');
     const body = {
-      coordinates: [[from[1], from[0]], [to[1], to[0]]],
+      coordinates: [from, ...via, to].map((p) => [p[1], p[0]]),
       instructions: true,
-      language: 'es',
+      language: (window.CtI18n && ['es','en','fr','de','it'].includes(CtI18n.lang)) ? CtI18n.lang : 'es',
       units: 'm',
+      extra_info: ['waytype'],
       options: {
         vehicle_type: 'hgv',
         profile_params: {
@@ -94,9 +147,25 @@ class CtRouter {
     if (!f) throw new Error('OpenRouteService no encontró ruta');
     const coords = f.geometry.coordinates.map((c) => [c[1], c[0]]);
     const steps = [];
-    (f.properties.segments || []).forEach((seg) => (seg.steps || []).forEach((s) => {
+    const segs = f.properties.segments || [];
+    segs.forEach((seg, si) => (seg.steps || []).forEach((s) => {
       const idx = Math.min(coords.length - 1, (s.way_points && s.way_points[0]) || 0);
-      steps.push({ text: s.instruction, name: s.name && s.name !== '-' ? s.name : '', distanceM: s.distance, location: coords[idx] });
+      const k = CtRouter.orsKind(s.type, si < segs.length - 1);
+      if (k.type === 'depart' && si > 0) return;
+      steps.push({
+        text: s.instruction,
+        name: s.name && s.name !== '-' ? s.name : '',
+        ref: '',
+        distanceM: s.distance,
+        location: coords[idx],
+        type: k.type,
+        modifier: k.modifier,
+        exit: s.exit_number || null,
+        exitRef: '',
+        destinations: '',
+        rotaryName: '',
+        lanes: null,
+      });
     }));
     return {
       engine: 'ors',
@@ -105,15 +174,29 @@ class CtRouter {
       coordinates: coords,
       distanceM: f.properties.summary.distance,
       durationS: f.properties.summary.duration,
+      maxspeeds: null,
       steps,
     };
+  }
+
+  /** ORS instruction type code -> OSRM-like { type, modifier }. */
+  static orsKind(code, isViaLeg) {
+    const map = {
+      0: ['turn', 'left'], 1: ['turn', 'right'], 2: ['turn', 'sharp left'], 3: ['turn', 'sharp right'],
+      4: ['turn', 'slight left'], 5: ['turn', 'slight right'], 6: ['continue', 'straight'],
+      7: ['roundabout', ''], 8: ['exit roundabout', ''], 9: ['turn', 'uturn'],
+      10: [isViaLeg ? 'waypoint' : 'arrive', ''], 11: ['depart', ''], 12: ['fork', 'slight left'], 13: ['fork', 'slight right'],
+    };
+    const v = map[code] || ['continue', 'straight'];
+    return { type: v[0], modifier: v[1] };
   }
 
   /** Builds a Spanish instruction from an OSRM v5 step (OSRM returns no text itself). */
   static osrmInstruction(step) {
     const m = step.maneuver || {};
     const name = step.name || step.ref || '';
-    const onto = name ? ` hacia ${name}` : '';
+    const towards = step.destinations ? ` dirección ${String(step.destinations).replace(/^[^:]*:\s*/, '').split(',')[0].trim()}` : '';
+    const onto = name ? ` hacia ${name}` : towards;
     const mods = {
       'uturn': 'haz un cambio de sentido',
       'sharp right': 'gira bruscamente a la derecha',
@@ -126,6 +209,7 @@ class CtRouter {
     };
     const dir = mods[m.modifier] || 'continúa';
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const exitNo = step.exits ? ` ${String(step.exits).split(';')[0]}` : '';
     switch (m.type) {
       case 'depart': return `Sal${name ? ` por ${name}` : ''}`;
       case 'arrive': return 'Has llegado a tu destino';
@@ -138,7 +222,7 @@ class CtRouter {
       case 'exit roundabout':
       case 'exit rotary': return `Sal de la rotonda${onto}`;
       case 'on ramp': return `Toma la incorporación${onto}`;
-      case 'off ramp': return `Toma la salida${onto}`;
+      case 'off ramp': return `Toma la salida${exitNo}${towards || onto}`;
       case 'fork': return `En la bifurcación, ${dir}${onto}`;
       case 'merge': return `Incorpórate${onto}`;
       case 'end of road': return `Al final de la vía, ${dir}${onto}`;

@@ -29,21 +29,9 @@ class CtCameras {
     this.loading = true;
     this.lastQueryTime = Date.now();
     const r = CT_CONFIG.cameraSearchRadiusM;
-    const q = `[out:json][timeout:25];node["highway"="speed_camera"](around:${r},${pos[0].toFixed(5)},${pos[1].toFixed(5)});out body;`;
-    const request = () => CtUtil.fetchJson(CT_CONFIG.overpassUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'data=' + encodeURIComponent(q),
-      }, 30000);
+    const q = `[out:json][timeout:20];node["highway"="speed_camera"](around:${r},${pos[0].toFixed(5)},${pos[1].toFixed(5)});out body;`;
     try {
-      let data;
-      try {
-        data = await request();
-      } catch (first) {
-        // the public Overpass instance is often busy (429/502/504): retry once
-        await new Promise((res) => setTimeout(res, 4000));
-        data = await request();
-      }
+      const data = await CtOverpass.query(q, 25000);
       this.cameras = (data.elements || []).map((e) => ({
         id: e.id,
         lat: e.lat,

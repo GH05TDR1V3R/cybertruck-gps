@@ -15,7 +15,7 @@ class CtGeocoder {
     const wait = 1100 - (Date.now() - this.lastSearchTime);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     this.lastSearchTime = Date.now();
-    const params = new URLSearchParams({ format: 'jsonv2', q: query, limit: '6', addressdetails: '1', 'accept-language': 'es' });
+    const params = new URLSearchParams({ format: 'jsonv2', q: query, limit: '6', addressdetails: '1', 'accept-language': (window.CtI18n ? CtI18n.lang : 'es') });
     if (near) {
       const d = 2.5; // prefer (not restrict to) results around the current position
       params.set('viewbox', `${near[1] - d},${near[0] + d},${near[1] + d},${near[0] - d}`);
@@ -37,7 +37,7 @@ class CtGeocoder {
     if (last.pos && CtUtil.distance(pos[0], pos[1], last.pos[0], last.pos[1]) < CT_CONFIG.reverseGeocodeMinDistanceM) return null;
     this.lastReverse = { time: now, pos: pos.slice() };
     try {
-      const params = new URLSearchParams({ format: 'jsonv2', lat: pos[0].toFixed(5), lon: pos[1].toFixed(5), zoom: '17', addressdetails: '1', 'accept-language': 'es' });
+      const params = new URLSearchParams({ format: 'jsonv2', lat: pos[0].toFixed(5), lon: pos[1].toFixed(5), zoom: '17', addressdetails: '1', 'accept-language': (window.CtI18n ? CtI18n.lang : 'es') });
       const r = await CtUtil.fetchJson(`${CT_CONFIG.nominatimUrl}/reverse?${params}`, {}, 10000);
       const a = r.address || {};
       return {
