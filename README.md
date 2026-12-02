@@ -58,7 +58,7 @@ Get the latest APK from the **[Releases page → Latest](https://github.com/GH05
 3. Open the file, tap **Install** and grant the location permission on first start.
 4. Optional: check the file with `sha256sum cybertruck-gps-1.5.0.apk` against the checksum in the release notes.
 
-The release notes of every version say how its APK was signed. Builds called **debug** use the application ID `io.github.gh05tdr1v3r.cybertruckgps.debug` and are test builds. Older versions (1.1.0, 1.3.1) stay on the [Releases page](https://github.com/GH05TDR1V3R/cybertruck-gps/releases) for reference. To build the app yourself, see [Build from source](#build-from-source).
+Release APKs are signed with the certificate `CN=CyberTruck GPS, O=GH05TDR1V3R` (SHA-256 fingerprint `18:28:71:2F:B6:C3:A0:AA:D3:A3:E9:A7:99:22:C6:CC:1F:A3:A7:6B:D7:D4:52:A8:93:2E:F1:44:78:F9:79:F9`). Check it with `apksigner verify --print-certs`. The release notes of every version say how its APK was signed. Builds called **debug** use the application ID `io.github.gh05tdr1v3r.cybertruckgps.debug` and are test builds. Older versions (1.1.0, 1.3.1) stay on the [Releases page](https://github.com/GH05TDR1V3R/cybertruck-gps/releases) for reference. To build the app yourself, see [Build from source](#build-from-source).
 
 > The app has been compiled and its UI tested in headless Chrome, but **not yet on physical Android devices**. Treat it as experimental.
 
