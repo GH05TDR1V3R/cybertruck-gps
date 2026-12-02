@@ -171,6 +171,10 @@ class CtAudio {
       });
       this.playingUntil = t;
       this.playingPriority = priority;
+      // lower the music/radio of other apps while the prompt plays (native v2.0)
+      CtNative.duck(true);
+      clearTimeout(this.duckTimer);
+      this.duckTimer = setTimeout(() => CtNative.duck(false), Math.max(0, (t - this.ctx.currentTime) * 1000 + 350));
       if (tail && CtSettings.get('speakStreetNames')) {
         setTimeout(() => this.tts(tail), Math.max(0, (t - this.ctx.currentTime) * 1000 + 100));
       }

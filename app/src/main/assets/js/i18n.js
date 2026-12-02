@@ -10,6 +10,7 @@
 
 window.CtI18n = (function () {
   const LANGS = ['es', 'en', 'fr', 'de', 'it'];
+  const TAGS = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', de: 'de-DE', it: 'it-IT' };
   const NAMES = { es: 'Español', en: 'English', fr: 'Français', de: 'Deutsch', it: 'Italiano' };
   const D = {
     // status
@@ -142,6 +143,26 @@ window.CtI18n = (function () {
     zoom_test: ['PROBAR', 'TRY', 'ESSAYER', 'TESTEN', 'PROVA'],
     zoom_reset: ['VALORES DE FÁBRICA', 'FACTORY VALUES', 'VALEURS D’ORIGINE', 'WERKSEINSTELLUNG', 'VALORI DI FABBRICA'],
     sign_dist: ['Mostrar el próximo desvío desde', 'Show the next exit from', 'Afficher la prochaine sortie à partir de', 'Nächste Ausfahrt anzeigen ab', 'Mostra la prossima uscita da'],
+    tr_jam: ['ATASCO', 'TRAFFIC JAM', 'BOUCHON', 'STAU', 'CODA'],
+    tr_slow: ['CIRCULACIÓN LENTA', 'SLOW TRAFFIC', 'CIRCULATION RALENTIE', 'STOCKENDER VERKEHR', 'TRAFFICO RALLENTATO'],
+    tr_incident: ['INCIDENCIA', 'INCIDENT', 'INCIDENT', 'STÖRUNG', 'INCIDENTE'],
+    tr_closure: ['CORTE DE VÍA', 'ROAD CLOSED', 'ROUTE FERMÉE', 'STRASSE GESPERRT', 'STRADA CHIUSA'],
+    tr_in: ['a {d}', 'in {d}', 'dans {d}', 'in {d}', 'tra {d}'],
+    tr_inside: ['estás dentro', 'you are in it', 'vous y êtes', 'Sie stehen darin', 'ci sei dentro'],
+    tr_len: ['· {d} de cola', '· {d} long', '· {d} de file', '· {d} lang', '· {d} di coda'],
+    c_works: ['Motivo: obras', 'Cause: roadworks', 'Cause : travaux', 'Ursache: Baustelle', 'Causa: lavori'],
+    c_accident: ['Motivo: accidente', 'Cause: accident', 'Cause : accident', 'Ursache: Unfall', 'Causa: incidente'],
+    c_breakdown: ['Motivo: vehículo averiado', 'Cause: broken-down vehicle', 'Cause : véhicule en panne', 'Ursache: Pannenfahrzeug', 'Causa: veicolo in panne'],
+    c_weather: ['Motivo: meteorología', 'Cause: weather', 'Cause : météo', 'Ursache: Wetter', 'Causa: meteo'],
+    c_closure: ['Motivo: corte de carretera', 'Cause: road closure', 'Cause : fermeture', 'Ursache: Sperrung', 'Causa: chiusura'],
+    c_event: ['Motivo: evento', 'Cause: event', 'Cause : événement', 'Ursache: Veranstaltung', 'Causa: evento'],
+    c_obstruction: ['Motivo: obstáculo en la vía', 'Cause: obstruction', 'Cause : obstacle', 'Ursache: Hindernis', 'Causa: ostacolo'],
+    c_other: ['Motivo: tráfico denso', 'Cause: heavy traffic', 'Cause : trafic dense', 'Ursache: hohes Verkehrsaufkommen', 'Causa: traffico intenso'],
+    tr_source: ['Fuente: DGT', 'Source: DGT', 'Source : DGT', 'Quelle: DGT', 'Fonte: DGT'],
+    sec_title: ['TRAMO VIGILADO · MEDIA', 'SECTION CONTROL · AVERAGE', 'TRONÇON CONTRÔLÉ · MOYENNE', 'ABSCHNITTSKONTROLLE · SCHNITT', 'TUTOR · MEDIA'],
+    radar_dgt: ['RADAR (DGT)', 'CAMERA (DGT)', 'RADAR (DGT)', 'BLITZER (DGT)', 'AUTOVELOX (DGT)'],
+    radar_section: ['RADAR DE TRAMO', 'SECTION CAMERA', 'RADAR DE TRONÇON', 'ABSCHNITTSKONTROLLE', 'TUTOR'],
+    traffic_setting: ['Avisos de atascos e incidencias (DGT, España)', 'Traffic jam and incident alerts (DGT, Spain)', 'Alertes bouchons et incidents (DGT, Espagne)', 'Stau- und Störungswarnungen (DGT, Spanien)', 'Avvisi code e incidenti (DGT, Spagna)'],
     m_no_route: ['Sin ruta', 'No route', 'Aucun itinéraire', 'Keine Route', 'Nessun percorso'],
     m_stop: ['Parada', 'Stop', 'Étape', 'Stopp', 'Tappa'],
     m_remove: ['QUITAR', 'REMOVE', 'RETIRER', 'ENTFERNEN', 'RIMUOVI'],
@@ -287,8 +308,9 @@ window.CtI18n = (function () {
     CtSettings.set('lang', l);
     api.lang = l;
     apply();
+    if (window.CtNative) CtNative.setTtsLanguage(TAGS[l]);
   }
 
-  const api = { LANGS, NAMES, t, apply, setLang, lang };
+  const api = { LANGS, NAMES, TAGS, t, apply, setLang, lang };
   return api;
 })();

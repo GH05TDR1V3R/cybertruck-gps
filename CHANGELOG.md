@@ -1,5 +1,58 @@
 # Changelog
 
+There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5 (3 is unused).
+
+## 1.4.0 - Spain traffic data (2026-12)
+
+Release build in this repo: `versionCode 5`. Differences are against 1.3.1.
+
+### Added
+- **DGT cameras (Spain):** the official DGT camera list is merged with the OpenStreetMap cameras (a DGT camera within 80 m replaces the OSM one and keeps its limit).
+- **Section control:** a *TRAMO VIGILADO* card with your live average speed between the start and the end camera, and the section limit.
+- **Traffic ahead (Spain):** jams, closures, accidents and roadworks on your route from the DGT incident feed, with distance, queue length, estimated minutes and cause, also spoken. New setting *Avisos de atascos e incidencias (DGT, España)*.
+- Interface strings for the new features in all five languages.
+- JavaScript hooks for audio ducking, TTS language and native voice input. The Java bridge does not implement them yet, so they do nothing.
+
+### Changed
+- `infocar.dgt.es` is now allowed consistently in `WebPolicy.ALLOWED_HOSTS`, the Content-Security-Policy and `config.js` (`dgtBaseUrl`). In the original 1.4.0 test build it was only in the CSP, so the WebView would have blocked it.
+- Version name is now set in `build.gradle.kts` (1.4.0, version code 5), so the User-Agent and `BuildConfig` report the real version. The original test APK reported 1.1.0 there.
+
+### Removed
+- Unused CSP hosts `tiles.openfreemap.org` and `elevation-tiles-prod.s3.amazonaws.com`, and the unused `blob:` image and worker sources.
+- The company-specific places category and the retailer / drinks brand lists. The *brands* category became neutral *distribution centres* (generic name patterns only).
+- Recorded voice clips (male / female / robot). Voice is the Android text-to-speech engine until the licence of the clips is confirmed. Existing settings that selected a recorded voice fall back to the system voice.
+
+### Known limitations
+- Default OSRM routes are car routes.
+- No road speed limits with the default router: the public OSRM demo answers HTTP 400 to the `maxspeed` annotation.
+- DGT feeds could not be reached from the test machine and their CORS behaviour from the WebView is unverified.
+- Not tested on physical devices; UI tested in headless Chrome with a simulated GPS.
+
+## 1.3.1 - big drive UI, places and lane guidance (test build, 2026-12)
+
+Debug / test build (`versionCode 4` in this numbering; the original test APK reports `versionCode 2`). Differences are against 1.1.0.
+
+### Added
+- **New drive UI:** menu with large tiles (search, places, recents, route, where am I, sound, settings), clean map above 8 km/h, speed bubble, bottom card with speed / distance / arrival, route panel with whole-route view, alternatives and intermediate stops.
+- **Driving camera:** automatic zoom by speed (city / road / motorway) with manual lock, zoom in before turns, heading-up or north-up, optional 3D, GPS accuracy circle.
+- **Lane and signpost panel** with exit and roundabout signs, lane arrows and destinations.
+- **Places for truck drivers** from OpenStreetMap (about 25 categories) and *next services* along the route.
+- **Recent destinations** and a *where am I?* panel with help nearby.
+- **Five interface languages:** Spanish, English, French, German and Italian.
+- **Voice options:** recorded voice clips, robot voice, system voice, volume and optional street names.
+- **Speeding warning** from your truck maximum speed and the road limit when one is known.
+- **GPS watchdog:** warns when no fix arrives for about 12 seconds; GPS help card.
+- OSRM annotations for speed limits and better manoeuvre texts (destinations, exit numbers).
+
+### Changed
+- Overpass requests go through one queue with back-off on HTTP 429/502/504.
+- Search and street names use the interface language.
+- Driving-time reminder now plays 30 minutes before 4h30 (it was 15).
+
+### Known limitations
+- Default OSRM routes are car routes; no road speed limits with the demo router.
+- Debug build; not tested on physical devices.
+
 ## 1.1.0 - clean rebuild (2026-12)
 
 First public version, rebuilt from the earlier 1.0 prototype APK into a clean Gradle project.

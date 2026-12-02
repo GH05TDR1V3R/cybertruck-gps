@@ -32,13 +32,15 @@ class CtCameras {
     const q = `[out:json][timeout:20];node["highway"="speed_camera"](around:${r},${pos[0].toFixed(5)},${pos[1].toFixed(5)});out body;`;
     try {
       const data = await CtOverpass.query(q, 25000);
-      this.cameras = (data.elements || []).map((e) => ({
+      this.osm = (data.elements || []).map((e) => ({
         id: e.id,
         lat: e.lat,
         lng: e.lon,
+        kind: 'osm',
         maxspeed: CtCameras.parseSpeed(e.tags && e.tags.maxspeed),
         direction: CtCameras.parseDirection(e.tags && e.tags.direction),
       }));
+      this.merge(pos);
       this.lastQueryCenter = pos.slice();
       this.lastError = null;
     } catch (e) {
@@ -47,6 +49,18 @@ class CtCameras {
       this.loading = false;
     }
     return this.cameras;
+  }
+
+  /** OSM + official DGT list. A DGT camera within 80 m of an OSM one replaces it (keeps the OSM limit). */
+  merge(pos) {
+    const dgt = window.ctDgt ? window.ctDgt.radarsNear(pos, CT_CONFIG.cameraSearchRadiusM) : [];
+    const osm = (this.osm || []).filter((o) => !dgt.some((d) => {
+      if (CtUtil.distance(o.lat, o.lng, d.lat, d.lng) > 80) return false;
+      if (d.maxspeed == null) d.maxspeed = o.maxspeed;
+      if (d.direction == null) d.direction = o.direction;
+      return true;
+    }));
+    this.cameras = dgt.concat(osm);
   }
 
   static parseSpeed(v) {
@@ -76,6 +90,7 @@ class CtCameras {
   ahead(pos, heading) {
     let best = null;
     for (const c of this.cameras) {
+      if (c.kind === 'section_end') continue;
       const d = CtUtil.distance(pos[0], pos[1], c.lat, c.lng);
       if (d > CT_CONFIG.cameraAlertDistanceM) continue;
       if (heading != null) {

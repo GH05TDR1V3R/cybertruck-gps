@@ -437,3 +437,30 @@ body.layout-landscape .footer-controls .speed-cluster {
 .zc-val { font-family: 'Orbitron', sans-serif; color: var(--neon-cyan); width: 42px; text-align: right; }
 .zc-test { min-height: 48px !important; padding: 4px 10px !important; }
 .poi-retry { align-self: center; width: 120px; font-size: 26px; }
+
+/* traffic jam / incident card (DGT) */
+.traffic-card {
+  width: 100%; pointer-events: auto; display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(135deg, rgba(40, 24, 0, 0.96), rgba(10, 12, 22, 0.96));
+  border: 2px solid var(--neon-amber); border-radius: 10px; padding: 8px 12px;
+  box-shadow: 0 0 22px var(--neon-amber-glow);
+}
+.traffic-card.severe { border-color: var(--neon-red); box-shadow: 0 0 24px var(--neon-red-glow); background: linear-gradient(135deg, rgba(50, 0, 14, 0.96), rgba(10, 12, 22, 0.96)); }
+.tc-icon { font-size: 34px; }
+.tc-main { flex: 1; min-width: 0; }
+.tc-title { font-size: 15px; font-weight: 900; letter-spacing: 1.5px; color: var(--neon-amber); }
+.traffic-card.severe .tc-title { color: #ff5a7e; }
+.tc-line { font-size: 18px; color: #fff; }
+.tc-line b { font-family: 'Orbitron', sans-serif; font-size: 20px; }
+.tc-cause { font-size: 13px; color: #d8c8a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-delay { text-align: center; }
+.tc-delay b { display: block; font-family: 'Orbitron', sans-serif; font-size: 26px; color: #fff; }
+.tc-delay small { font-size: 11px; color: var(--text-dim); }
+/* section control average speed */
+.section-card { width: 100%; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(5, 10, 20, 0.95); border: 2px solid var(--neon-cyan); }
+.section-card.over { border-color: var(--neon-red); box-shadow: 0 0 20px var(--neon-red-glow); }
+.sc-k { font-size: 12px; font-weight: 800; color: var(--text-dim); letter-spacing: 1px; }
+.sc-k b { color: #fff; font-size: 16px; }
+.sc-v b { font-family: 'Orbitron', sans-serif; font-size: 28px; color: var(--neon-green); }
+.section-card.over .sc-v b { color: var(--neon-red); }
+.sc-v small { font-size: 11px; color: var(--text-dim); margin-left: 3px; }

@@ -17,13 +17,14 @@ final class WebPolicy {
     static final String LOCAL_PREFIX = "file:///android_asset/";
     static final String START_URL = LOCAL_PREFIX + "offline.html";
 
-    /** HTTPS hosts the local page is allowed to contact (tiles, routing, geocoding, cameras). */
+    /** HTTPS hosts the local page is allowed to contact (tiles, routing, geocoding, cameras, DGT traffic data). */
     static final Set<String> ALLOWED_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "tile.openstreetmap.org",       // OpenStreetMap standard tiles
             "router.project-osrm.org",      // OSRM demo server (car profile)
             "api.openrouteservice.org",     // optional OpenRouteService driving-hgv (user key)
             "nominatim.openstreetmap.org",  // search and reverse geocoding
-            "overpass-api.de"               // OSM speed_camera nodes
+            "overpass-api.de",              // OSM speed_camera nodes, points of interest
+            "infocar.dgt.es"                // DGT DATEX II (Spain): speed cameras and live incidents
     )));
 
     private WebPolicy() {

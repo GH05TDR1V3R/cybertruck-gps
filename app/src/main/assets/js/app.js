@@ -6,6 +6,11 @@
 'use strict';
 
 const T = (k, v) => CtI18n.t(k, v);
+const CtDgt_inSpain = (pos) => {
+  if (!pos) return false;
+  const [la, lo] = pos;
+  return (la > 35.8 && la < 43.9 && lo > -9.5 && lo < 4.5) || (la > 27.5 && la < 29.5 && lo > -18.3 && lo < -13.3);
+};
 
 class CtApp {
   constructor() {
@@ -53,7 +58,7 @@ class CtApp {
     this.announcedPois = new Set();
 
     const safe = (name, fn) => { try { fn(); } catch (e) { this.reportError(`${name}: ${e.message || e}`); } };
-    safe('i18n', () => CtI18n.apply());
+    safe('i18n', () => { CtI18n.apply(); CtNative.setTtsLanguage(CtI18n.TAGS[CtI18n.lang]); });
     this.initMap();
     this.camera = new CtCamera(this);
     // GPS first: nothing below may stop the position updates from starting.
@@ -243,6 +248,10 @@ class CtApp {
     const first = !this.position;
     this.prevPosition = this.position;
     this.position = pos;
+    if (this.prevPosition) {
+      const step = CtUtil.distance(this.prevPosition[0], this.prevPosition[1], pos[0], pos[1]);
+      if (step < 200) this.odometer = (this.odometer || 0) + step;   // ignore GPS jumps
+    }
     this.lastFixWall = Date.now();
     if (first) this.showGpsHelp(false);
     if (this.gpsStatus !== 'ok') this.onGpsStatus('ok');
@@ -272,6 +281,9 @@ class CtApp {
     if (this.route) this.updateNavigation();
     this.updateSpeedLimit();
     this.updateNextServices();
+    this.updateSection();
+    this.updateTraffic();
+    this.maybeRefreshDgtRadars();
     if (document.getElementById('poi-panel')?.classList.contains('open')) this.renderPoiList();
   }
 
@@ -380,6 +392,11 @@ class CtApp {
     if (!cam) { this.hideCameraAlert(); return; }
 
     CtUtil.setText('radar-alert-distance', CtUtil.formatDistance(cam.distanceM));
+    const titleEl = document.querySelector('#hud-radar-alert .radar-title');
+    if (titleEl) titleEl.textContent = T(cam.kind === 'section_start' ? 'radar_section' : cam.source === 'DGT' ? 'radar_dgt' : 'radar_osm');
+    if (cam.kind === 'section_start' && cam.distanceM < 40 && (!this.section || this.section.id !== cam.sectionId)) {
+      this.section = { id: cam.sectionId, odo0: this.odometer || 0, t0: Date.now(), limit: cam.maxspeed, lengthM: cam.sectionLengthM || 10000 };
+    }
     CtUtil.setText('radar-alert-limit', cam.maxspeed ? String(cam.maxspeed) : '?');
     if (this.cameraAlertSilencedId !== cam.id) CtUtil.show('hud-radar-alert', true);
     if (!window.ctCameras.warned.has(cam.id)) {
@@ -389,6 +406,70 @@ class CtApp {
       const lim = cam.maxspeed && [30, 40, 50, 60, 70, 80, 90, 100, 110, 120].includes(Number(cam.maxspeed)) ? `lim${cam.maxspeed}` : null;
       if (lim) keys.push(lim);
       setTimeout(() => window.ctAudio.say(keys, `Atención, radar más adelante${cam.maxspeed ? `. Límite ${cam.maxspeed}` : ''}.`, { priority: 2 }), 500);
+    }
+  }
+
+  /** Section control: live average speed between the start and the end camera. */
+  updateSection() {
+    const sec = this.section;
+    if (!sec) { CtUtil.show('hud-section', false); return; }
+    const dist = (this.odometer || 0) - sec.odo0;
+    const secs = (Date.now() - sec.t0) / 1000;
+    const end = window.ctCameras.cameras.find((c) => c.kind === 'section_end' && c.sectionId === sec.id);
+    const atEnd = end && this.position && CtUtil.distance(this.position[0], this.position[1], end.lat, end.lng) < 60;
+    if (atEnd || dist > sec.lengthM + 1500 || secs > 3600) { this.section = null; CtUtil.show('hud-section', false); return; }
+    const avg = secs > 5 ? dist / secs * 3.6 : null;
+    CtUtil.show('hud-section', true);
+    CtUtil.setText('sec-avg', avg == null ? '--' : String(Math.round(avg)));
+    CtUtil.setText('sec-limit', sec.limit ? String(sec.limit) : '?');
+    document.getElementById('hud-section')?.classList.toggle('over', !!(avg && sec.limit && avg > sec.limit));
+  }
+
+  /** Official DGT camera list (Spain): refreshed weekly, cached on the device. */
+  maybeRefreshDgtRadars() {
+    if (!window.ctDgt || !CtDgt_inSpain(this.position)) return;
+    if (this.dgtRadarsAsked && Date.now() - this.dgtRadarsAsked < 6 * 3600 * 1000) return;
+    this.dgtRadarsAsked = Date.now();
+    window.ctDgt.refreshRadars().then(() => {
+      window.ctCameras.merge(this.position);
+      this.renderCameraMarkers();
+    });
+  }
+
+  /** DGT real-time incidents ahead on the route: queue length, minutes stuck and cause. */
+  updateTraffic() {
+    const card = document.getElementById('hud-traffic-alert');
+    if (!card) return;
+    if (!this.route || !this.isNavigating || !CtSettings.get('trafficAlerts') || !window.ctDgt || !CtDgt_inSpain(this.position)) { card.style.display = 'none'; return; }
+    window.ctDgt.refreshIncidents().then(() => {});
+    const list = window.ctDgt.incidentsAhead(this.route, this.alongM || 0, 40000)
+      .filter((x) => x.inc.isJam || x.inc.closure || x.inc.cause === 'accident' || x.inc.cause === 'works');
+    const hit = list[0];
+    if (!hit) { card.style.display = 'none'; return; }
+    const inc = hit.inc;
+    const title = inc.closure ? 'tr_closure' : inc.isJam ? (/slow/i.test(inc.jamKind) ? 'tr_slow' : 'tr_jam') : 'tr_incident';
+    card.style.display = '';
+    card.classList.toggle('severe', inc.closure || /stationary/i.test(inc.jamKind));
+    CtUtil.setText('tc-icon', inc.cause === 'works' ? '🚧' : inc.cause === 'accident' ? '💥' : inc.closure ? '⛔' : inc.cause === 'weather' ? '🌨' : '🚗');
+    CtUtil.setText('tc-title', T(title));
+    CtUtil.setText('tc-dist', hit.inside ? T('tr_inside') : T('tr_in', { d: CtUtil.formatDistance(hit.distanceM) }));
+    CtUtil.setText('tc-len', inc.lengthM > 150 ? T('tr_len', { d: CtUtil.formatDistance(inc.lengthM) }) : '');
+    CtUtil.setText('tc-cause', `${T(`c_${inc.cause}`)}${inc.road ? ` · ${inc.road}` : ''} · ${T('tr_source')}`);
+    CtUtil.setText('tc-delay', hit.delayMin != null ? `~${hit.delayMin}` : '--');
+    // voice: once when it appears (< 15 km) and again at < 3 km
+    this.spokenTraffic = this.spokenTraffic || new Set();
+    const stage = hit.distanceM < 3000 ? 'near' : hit.distanceM < 15000 ? 'far' : null;
+    const key = `${inc.id}:${stage}`;
+    if (stage && !this.spokenTraffic.has(key)) {
+      this.spokenTraffic.add(key);
+      const kmN = Math.round(hit.distanceM / 1000);
+      const km = hit.distanceM >= 950 ? (kmN <= 1 ? '1 kilómetro' : `${kmN} kilómetros`) : `${Math.round(hit.distanceM / 100) * 100} metros`;
+      const what = inc.closure ? 'corte de carretera' : inc.isJam ? (/slow/i.test(inc.jamKind) ? 'circulación lenta' : 'retención') : (inc.cause === 'accident' ? 'accidente' : inc.cause === 'works' ? 'obras' : 'incidencia');
+      const lenTxt = inc.lengthM > 900 ? ` de ${Math.round(inc.lengthM / 1000)} kilómetros` : '';
+      const delayTxt = hit.delayMin ? ` Unos ${hit.delayMin} minutos.` : '';
+      const why = inc.isJam && inc.cause !== 'other' ? ` Motivo: ${T(`c_${inc.cause}`).replace(/^[^:]*:\s*/, '')}.` : '';
+      window.ctAudio.alarm();
+      setTimeout(() => window.ctAudio.speak(`Atención, ${what}${lenTxt} a ${km}.${delayTxt}${why}`), 900);
     }
   }
 
@@ -1112,7 +1193,19 @@ class CtApp {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const input = document.getElementById('search-input-field');
     const hint = document.getElementById('mic-hint');
-    // The Android app's WebView has no speech recognition: use the keyboard microphone.
+    // Native recognizer (app v2.0+): the system voice-input screen, result back in ctOnVoiceResult.
+    if (CtNative.isAndroid && CtNative.hasVoiceInput()) {
+      window.ctOnVoiceResult = (text) => {
+        if (hint) hint.style.display = 'none';
+        if (!text) { this.keyboardDictation(); return; }
+        input.value = text;
+        this.doSearch();
+      };
+      if (hint) { hint.textContent = T('mic_listening'); hint.style.display = ''; }
+      CtNative.startVoiceInput(CtI18n.TAGS[CtI18n.lang] || 'es-ES', T('mic_listening'));
+      return;
+    }
+    // Older app or no recognizer: the keyboard's own microphone.
     if (CtNative.isAndroid || !SR) { this.keyboardDictation(); return; }
     if (SR) {
       try {
@@ -1203,6 +1296,7 @@ class CtApp {
     byId('setting-street-names').checked = !!s.speakStreetNames;
     byId('setting-heading-up').checked = !!s.headingUp;
     byId('setting-speed-warn').checked = !!s.speedWarnings;
+    if (byId('setting-traffic')) byId('setting-traffic').checked = !!s.trafficAlerts;
     byId('setting-truck-max').value = s.truckMaxSpeedKmh;
     document.getElementById('btn-toggle-cameras')?.classList.toggle('active', !!s.cameraAlerts);
     this.refreshMuteUi();
@@ -1422,6 +1516,7 @@ class CtApp {
     on('rp-addstop', 'click', () => { this.closeRoutePanel(); this.openPois(); });
     on('rp-cancel', 'click', () => this.clearRoute());
     on('btn-mic', 'click', () => this.startVoiceSearch());
+    on('setting-traffic', 'change', (e) => CtSettings.set('trafficAlerts', e.target.checked));
     on('setting-zoom-turns', 'change', (e) => CtSettings.set('zoomInForTurns', e.target.checked));
     document.querySelectorAll('#sign-dist-seg button').forEach((b) => b.addEventListener('click', () => {
       CtSettings.set('signDistanceM', Number(b.dataset.m));

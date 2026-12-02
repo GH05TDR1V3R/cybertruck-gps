@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.gh05tdr1v3r.cybertruckgps"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.1"
+        versionCode = 5
+        versionName = "1.4.0"
     }
 
     signingConfigs {

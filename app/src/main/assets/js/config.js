@@ -14,6 +14,7 @@ window.CT_CONFIG = Object.freeze({
   orsHgvUrl: 'https://api.openrouteservice.org/v2/directions/driving-hgv/geojson',
   nominatimUrl: 'https://nominatim.openstreetmap.org',
   overpassUrl: 'https://overpass-api.de/api/interpreter',
+  dgtBaseUrl: 'https://infocar.dgt.es',   // DGT DATEX II (Spain): speed cameras and live incidents
   // Neutral start view (whole Iberian Peninsula) until the first GPS fix arrives.
   defaultCenter: [40.0, -3.7],
   defaultZoom: 6,
@@ -69,6 +70,7 @@ window.CtSettings = (function () {
     signDistanceM: 4000,        // show the big sign (signpost + lanes) from this distance
     truckMaxSpeedKmh: 90,       // speed warnings use min(road limit, this)
     speedWarnings: true,
+    trafficAlerts: true,        // DGT real-time incidents ahead on the route
     avgTruckSpeedKmh: 75,       // used to give a more realistic ETA for OSRM car routes
     mapStyle: 'neon',           // 'neon' (filtered OSM) | 'standard' (plain OSM)
     truck: { height: 4.0, weight: 40, length: 16.5, width: 2.55, hazmat: false },

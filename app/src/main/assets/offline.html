@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <!-- Keep connect-src / img-src in sync with WebPolicy.ALLOWED_HOSTS (Android) and js/config.js -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; font-src file: data:; img-src file: data: https://tile.openstreetmap.org; connect-src https://router.project-osrm.org https://api.openrouteservice.org https://nominatim.openstreetmap.org https://overpass-api.de; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; font-src file: data:; img-src file: data: https://tile.openstreetmap.org; connect-src https://router.project-osrm.org https://api.openrouteservice.org https://nominatim.openstreetmap.org https://overpass-api.de https://infocar.dgt.es; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>CyberTruck GPS</title>
   <meta name="theme-color" content="#05070c">
   <link rel="stylesheet" href="fonts/fonts.css">
@@ -93,6 +93,24 @@
             </div>
             <div class="radar-speed-limit" id="radar-alert-limit">?</div>
           </div>
+        </div>
+
+        <!-- Traffic ahead (DGT real-time incidents) -->
+        <div class="traffic-card" id="hud-traffic-alert" style="display:none;">
+          <div class="tc-icon" id="tc-icon">⚠</div>
+          <div class="tc-main">
+            <div class="tc-title" id="tc-title">ATASCO</div>
+            <div class="tc-line"><b id="tc-dist">--</b> <span id="tc-len"></span></div>
+            <div class="tc-cause" id="tc-cause"></div>
+          </div>
+          <div class="tc-delay"><b id="tc-delay">--</b><small>min</small></div>
+        </div>
+
+        <!-- Section speed camera: average speed -->
+        <div class="section-card" id="hud-section" style="display:none;">
+          <span class="sc-k" data-i18n="sec_title">TRAMO VIGILADO</span>
+          <span class="sc-v"><b id="sec-avg">--</b><small>km/h</small></span>
+          <span class="sc-k"><span data-i18n="limit">LÍMITE</span> <b id="sec-limit">--</b></span>
         </div>
 
         <!-- Next services on the route (landscape side column, iGO "highway services") -->
@@ -303,6 +321,7 @@
       <div class="truck-profile-card">
         <div class="card-heading" data-i18n="map_title">MAPA Y CONDUCCIÓN</div>
         <label class="settings-check"><input type="checkbox" id="setting-heading-up"> <span data-i18n="heading_setting">Mapa en sentido de la marcha</span></label>
+        <label class="settings-check"><input type="checkbox" id="setting-traffic"> <span data-i18n="traffic_setting">Avisos de atascos e incidencias (DGT, España)</span></label>
         <label class="settings-check"><input type="checkbox" id="setting-speed-warn"> <span data-i18n="speed_warn">Aviso de exceso de velocidad</span></label>
         <div class="settings-row">
           <label for="setting-truck-max" data-i18n="truck_max">Velocidad máxima del camión (km/h)</label>
@@ -416,6 +435,7 @@
   <script src="js/driving-timer.js"></script>
   <script src="js/routing.js"></script>
   <script src="js/signs.js"></script>
+  <script src="js/dgt.js"></script>
   <script src="js/cameras.js"></script>
   <script src="js/pois.js"></script>
   <script src="js/geocode.js"></script>

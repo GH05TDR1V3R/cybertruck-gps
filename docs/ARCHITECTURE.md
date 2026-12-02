@@ -90,10 +90,15 @@ Manifest highlights:
 | `offline.html` | Markup, Content-Security-Policy and script order |
 | `js/config.js` | `CT_CONFIG` (endpoints and thresholds), `CtSettings` (localStorage), `CtUtil` (geo maths, DOM helpers, `fetchJson` with timeout) |
 | `js/native.js` | `CtNative`: polls the bridge once per second, or falls back to `navigator.geolocation`, `speechSynthesis` and `navigator.getBattery` |
-| `js/audio.js` | `ctAudio`: Web Audio tones (chime, camera beep, alarm) and speech with mute/robot state |
+| `js/audio.js` | `ctAudio`: Web Audio tones (chime, camera beep, alarm) and speech (Android TTS) with mute/robot state. Optional recorded voice packs are supported by the code but not shipped. |
+| `js/i18n.js` | `CtI18n`: interface strings in es, en, fr, de, it |
 | `js/driving-timer.js` | `ctDrivingTimer`: continuous-driving counter from real speed |
 | `js/routing.js` | `ctRouter`: OSRM car or ORS HGV, normalised to one route format; builds Spanish OSRM instructions |
-| `js/cameras.js` | `ctCameras`: Overpass `highway=speed_camera` query, refresh policy, "camera ahead" detection |
+| `js/cameras.js` | `ctCameras`: Overpass `highway=speed_camera` query, merge with DGT cameras, refresh policy, "camera ahead" detection |
+| `js/dgt.js` | `ctDgt`: DGT DATEX II cameras (incl. section control) and incidents, jams ahead on the route |
+| `js/signs.js` | Lane and signpost panel built from OSRM step data |
+| `js/camera.js` | Driving camera: follow, heading-up, zoom by speed |
+| `js/pois.js` | `ctPois`: truck-driver places from OpenStreetMap through Overpass, "next services" |
 | `js/geocode.js` | `ctGeocoder`: Nominatim search (≥ 1.1 s between calls) and throttled reverse geocoding |
 | `js/app.js` | `CtApp`: map, GPS handling, navigation state machine, UI bindings |
 | `css/cyberpunk.css`, `css/app.css` | Neon theme and additions |
@@ -155,7 +160,8 @@ For OSRM, duration = max(OSRM car duration, distance ÷ average truck speed sett
 | `router.project-osrm.org` | `routing.js` (default) | Demo server, light use only |
 | `api.openrouteservice.org` | `routing.js` (optional) | User's own key, sent in the `Authorization` header |
 | `nominatim.openstreetmap.org` | `geocode.js` | ≤ 1 request/s, no autocomplete, reverse lookups throttled to 30 s / 200 m |
-| `overpass-api.de` | `cameras.js` | 15 km radius, refreshed every ~7 km and at most every 90 s, one retry |
+| `overpass-api.de` | `cameras.js`, `pois.js` | Cameras: 15 km radius, refreshed every ~7 km and at most every 90 s. All queries go through one queue and back off on HTTP 429/502/504. |
+| `infocar.dgt.es` | `dgt.js` | DATEX II XML feeds (Spain): cameras (cached on the device) and incidents (at most every 5 min). Whole-country files, no position sent. |
 
 ## Adding a host or provider
 
