@@ -372,6 +372,13 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
         main.post(() -> ((MainActivity) activity).startVoiceRecognition(lang, p));
     }
 
+    /** Opens this app's page in the system settings, e.g. to review permissions. */
+    @JavascriptInterface
+    public void openAppSettings() {
+        if (!isLocalPage() || !(activity instanceof MainActivity)) return;
+        main.post(() -> ((MainActivity) activity).openAppSettings());
+    }
+
     /** Keeps the screen on while navigating (no WAKE_LOCK permission needed). */
     @JavascriptInterface
     public void setKeepScreenOn(boolean on) {

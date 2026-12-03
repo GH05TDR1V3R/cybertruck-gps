@@ -82,7 +82,8 @@ Manifest highlights:
 | `speak(text)` / `stopSpeech()` | TTS (max. 400 characters), ducks other audio while speaking |
 | `setTtsLanguage(tag)` | TTS language (BCP 47 tag such as `es-ES`, `en-GB`), follows the UI language |
 | `duckAudio(bool)` / `isInCall()` | Transient audio focus with ducking / phone call in progress |
-| `hasVoiceInput()` / `startVoiceInput(tag, prompt)` | Opens the system voice-input screen; the text comes back in `window.ctOnVoiceResult(text)`. The app has no microphone permission. |
+| `hasVoiceInput()` / `startVoiceInput(tag, prompt)` | Opens the system voice-input screen; the text comes back in `window.ctOnVoiceResult(text)`, errors in `window.ctOnVoiceError(code)` (`no_match`, `network`, `failed`). The app has no microphone permission. |
+| `openAppSettings()` | Opens the app's page in the system settings |
 | `setRobotVoice(bool)` | Pitch 0.7 and rate 1.05, or normal |
 | `setKeepScreenOn(bool)` | Toggles `FLAG_KEEP_SCREEN_ON` |
 

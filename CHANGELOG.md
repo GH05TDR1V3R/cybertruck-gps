@@ -2,6 +2,19 @@
 
 There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5, 1.5.0 = 6, 1.6.0 = 7, 1.6.1 = 8, 1.6.2 = 9, 1.6.3 = 10, 1.6.4 = 11 (3 is unused). There is no separate 1.5.x build: the fixes labelled 1.5.1 in the source are part of 1.6.0.
 
+## 1.6.3 - road name in the sign, clearer voice search (2026-12)
+
+Release build in this repo: `versionCode 10`. Differences are against 1.6.2.
+
+### Added
+- **The road you are on is shown inside the manoeuvre sign** (top of the screen); the thin street bar at the bottom is gone.
+- **Voice search feedback:** "processing", "did not catch that", "needs a connection" and "failed" messages. The Android host now reports the voice-input screen's error codes (`window.ctOnVoiceError`) and can open the app's settings page (`openAppSettings`).
+
+### Changed
+- Landscape phones: MENU in the bottom-left corner with a compact sign above it; on the right one row of four buttons and the zoom as a horizontal row (− AUTO +).
+- Portrait phones: the manoeuvre sign is full width again.
+- Button labels that overflowed on phones (gear, services, arrival) are smaller; very low landscape screens hide the progress bar and use one line of text.
+
 ## 1.6.2 - right-hand button rail (2026-12)
 
 Release build in this repo: `versionCode 9`. Differences are against 1.6.1.

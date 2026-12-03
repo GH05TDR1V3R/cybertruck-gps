@@ -573,28 +573,91 @@ body.layout-landscape .drive-controls, body.layout-tablet.layout-landscape .driv
 @media (orientation: portrait) {
   .drive-controls { bottom: 236px !important; }
 }
-/* landscape phones: two short columns of buttons on the right, above the data box;
-   left column (sign) stops above MENU, and MENU goes to the bottom-left corner */
+/* landscape phones (v1.6.3): MENU in the bottom-left corner, compact sign column above it;
+   on the right one row of 4 buttons, the zoom as a horizontal row below it, data box at the bottom */
 @media (orientation: landscape) and (max-height: 520px) {
   body .drive-controls, body.ui-clean .drive-controls, body.navigating .drive-controls {
-    top: 44px !important; bottom: auto !important; display: grid !important;
-    grid-template-columns: 54px 54px; grid-template-areas: "ov mu" "sv co" ". zm"; align-items: start; gap: 6px;
+    top: 40px !important; bottom: auto !important; display: grid !important;
+    grid-template-columns: repeat(4, 50px); grid-template-areas: "ov sv mu co" "zm zm zm zm";
+    justify-content: end; align-items: start; gap: 6px;
   }
   #btn-overview { grid-area: ov; } #btn-quick-services { grid-area: sv; } #btn-toggle-mute { grid-area: mu; }
-  #btn-compass { grid-area: co; } .drive-controls .dc-zoom { grid-area: zm; }
-  .drive-controls .dc-btn, .drive-controls .dc-compass { width: 54px; height: 46px; border-radius: 12px; }
-  .drive-controls .dc-zoom .dc-btn { height: 38px; }
-  .drive-controls .dc-zoom .dc-lock { height: 28px; }
-  body.layout-landscape .top-hud-bar { bottom: 92px !important; }
+  #btn-compass { grid-area: co; }
+  .drive-controls .dc-btn, .drive-controls .dc-compass { width: 50px !important; min-width: 50px !important; height: 46px !important; border-radius: 12px !important; }
+  .drive-controls .dc-compass svg { width: 26px !important; height: 26px !important; margin-top: -10px !important; }
+  .drive-controls .dc-emoji { font-size: 17px !important; }
+  .drive-controls .dc-zoom { grid-area: zm; flex-direction: row !important; justify-self: end; width: 168px; }
+  .drive-controls .dc-zoom .dc-btn { width: 56px !important; min-width: 56px !important; height: 42px !important; font-size: 24px !important; }
+  .drive-controls .dc-zoom .dc-lock { height: 42px !important; font-size: 8px !important; }
+  .drive-controls .dc-zoom .dc-lock #zoom-lock-icon { font-size: 13px; }
+  .drive-controls .dc-zoom .dc-btn + .dc-btn { border-top: 0 !important; border-left: 1px solid rgba(0, 245, 255, 0.25) !important; }
+  /* zoom row order: - AUTO + */
+  #btn-zoom-out { order: 1; } #btn-zoom-lock { order: 2; } #btn-zoom-in { order: 3; }
+  .floating-recenter-btn { right: 214px !important; bottom: 10px !important; left: auto !important; top: auto !important; }
+
+  body.layout-landscape .top-hud-bar { bottom: 88px !important; overflow: hidden; }
   body.layout-landscape .bottom-cockpit-bar.neo-cockpit-layout,
   body.layout-tablet.layout-landscape .bottom-cockpit-bar.neo-cockpit-layout { left: 8px !important; right: 8px !important; bottom: 6px !important; }
   .footer-data { flex-wrap: nowrap !important; justify-content: space-between; align-items: flex-end; gap: 8px; }
-  .footer-data .street-bar { order: 0 !important; flex: 1 1 auto !important; max-width: 48vw; margin: 0 auto; align-self: flex-end; }
-  .footer-data .igo-menu-btn { width: 76px; height: 76px; }
-  .igo-data, body.layout-landscape .igo-data { width: 190px; }
+  .footer-data .igo-menu-btn { width: 74px; height: 74px; }
+  .igo-data, body.layout-landscape .igo-data { width: 196px; }
+  .igo-row, body.layout-tablet .igo-row { padding: 4px 10px; }
+  .igo-v b { font-size: 22px !important; }
+
+  /* compact sign so it fits between the status bar and MENU */
+  .nav-sign { padding: 5px 8px !important; }
+  .nav-arrow { width: 58px !important; height: 58px !important; }
+  .nav-arrow .mnv-svg { width: 48px !important; height: 48px !important; }
+  .nav-dist, body.layout-landscape.navigating .nav-dist { font-size: 30px !important; }
+  .nav-text { font-size: 15px !important; -webkit-line-clamp: 2; }
+  .nav-sign .signpost { margin-top: 4px !important; padding: 3px 8px !important; }
+  .nav-sign .sign-dest { font-size: 15px !important; margin-top: 1px; }
+  .nav-sign .sign-ref, .nav-sign .sign-exit { font-size: 12px !important; }
+  .nav-sign .sign-arrow, .nav-sign .sign-arrow .mnv-svg { width: 24px !important; height: 24px !important; }
+  .nav-sign .lanes-row { margin-top: 4px !important; padding: 1px 6px !important; }
+  .nav-sign .lane-svg { width: 28px !important; height: 32px !important; }
+  .nav-road { font-size: 13px !important; margin-top: 4px; padding-top: 3px; }
 }
 /* tablets in landscape: rail in the middle of the right edge */
 @media (orientation: landscape) and (min-height: 521px) {
   .drive-controls { top: 50% !important; bottom: auto !important; transform: translateY(-60%); }
 }
 .igo-v { white-space: nowrap; }
+
+/* ==========================================================================
+   v1.6.3 (owner's request): top sign full width again, the road we are on goes
+   inside the sign (the thin bottom bar is gone), and labels that overflowed on
+   the phone (MARCHA, SERVICIOS, LLEGADA) are smaller.
+   ========================================================================== */
+.nav-road {
+  margin-top: 6px; padding: 5px 8px 1px; border-top: 1px solid rgba(0, 245, 255, 0.3);
+  text-align: center; font-size: 16px; font-weight: 800; color: #fff; letter-spacing: 0.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.nav-road:empty { display: none; }
+.nav-sign.far .nav-road { margin-top: 4px; padding-top: 4px; font-size: 15px; }
+.footer-data .street-bar, body.layout-landscape .footer-data .street-bar { display: none !important; }
+@media (orientation: portrait) and (max-width: 520px) {
+  .nav-sign { width: 100% !important; max-width: none !important; }
+  .drive-controls { bottom: 190px !important; }
+}
+/* labels: never wider than their button */
+.drive-controls .dc-btn > span:not(.dc-emoji), #compass-label {
+  font-size: 7.5px !important; letter-spacing: 0 !important; max-width: 50px; overflow: hidden; text-overflow: clip; white-space: nowrap;
+}
+.drive-controls .dc-compass { position: relative; }
+.drive-controls .dc-compass #compass-label { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; max-width: none; }
+.drive-controls .dc-compass svg { margin-top: -8px; }
+.igo-row { gap: 6px; }
+.igo-k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.igo-v { flex-shrink: 0; }
+/* very low landscape screens: one line of text, smaller signpost */
+@media (orientation: landscape) and (max-height: 370px) {
+  .nav-progress { display: none !important; }
+  .nav-dist, body.layout-landscape.navigating .nav-dist { font-size: 26px !important; }
+  .nav-text { font-size: 14px !important; -webkit-line-clamp: 1 !important; }
+  .nav-sign .sign-dest { font-size: 14px !important; }
+  .nav-sign .lane-svg { height: 26px !important; }
+  .footer-data .igo-menu-btn { width: 66px; height: 66px; }
+  body.layout-landscape .top-hud-bar { bottom: 80px !important; }
+}

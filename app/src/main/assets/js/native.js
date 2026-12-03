@@ -101,6 +101,7 @@ window.CtNative = (function () {
   function stopSpeech() { call('stopSpeech'); }
   function setRobotVoice(on) { call('setRobotVoice', !!on); }
   function setKeepScreenOn(on) { call('setKeepScreenOn', !!on); }
+  function openAppSettings() { call('openAppSettings'); }
   /* v2.0 native additions; older APKs simply do not have them */
   function has(name) { return !!(bridge && typeof bridge[name] === 'function'); }
   /** true = may play (focus granted or no native focus support). */
@@ -110,7 +111,7 @@ window.CtNative = (function () {
   function hasVoiceInput() { return has('hasVoiceInput') && call('hasVoiceInput') === true; }
   function startVoiceInput(tag, prompt) { if (has('startVoiceInput')) call('startVoiceInput', String(tag), String(prompt || '')); }
 
-  return { isAndroid, watchPosition, requestGps, battery, speak, stopSpeech, setRobotVoice, setKeepScreenOn, duck, isInCall, setTtsLanguage, hasVoiceInput, startVoiceInput };
+  return { isAndroid, watchPosition, requestGps, battery, speak, stopSpeech, setRobotVoice, setKeepScreenOn, duck, isInCall, setTtsLanguage, hasVoiceInput, startVoiceInput, openAppSettings };
 })();
 
 // Called by MainActivity after the runtime permission dialog.

@@ -317,6 +317,12 @@ class CtApp {
     this.applyDrivingLock();
   }
 
+  /** Road we are on: shown inside the top sign (and in the bottom bar where that is still used). */
+  setRoadName(text) {
+    CtUtil.setText('hud-current-road', text);
+    CtUtil.setText('nav-road', text && text !== '--' ? text : '');
+  }
+
   /** true when at least ms have passed or m metres were driven since the last time for this key */
   every(key, ms, m = null) {
     this.lastRun = this.lastRun || {};
@@ -421,7 +427,7 @@ class CtApp {
   async updateStreetName() {
     const r = await window.ctGeocoder.reverse(this.position);
     if (!r) return;
-    if (!this.routeRoad) CtUtil.setText('hud-current-road', r.road ? r.road.toUpperCase() : '--');
+    if (!this.routeRoad) this.setRoadName(r.road ? r.road.toUpperCase() : '--');
     CtUtil.setText('hud-current-place', r.place || '');
     if (!this.route) CtUtil.setText('maneuver-street-name', r.road || '');
   }
@@ -817,7 +823,7 @@ class CtApp {
     let road = [cs.ref, cs.name].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
     if (!road && (cs.destinations || cs.exitRef)) road = `➜ ${cs.destinations || `${T('exit')} ${cs.exitRef}`}`;   // unnamed slip road
     this.routeRoad = this.isNavigating && this.offRouteCount === 0 && road ? road : null;
-    if (this.routeRoad) CtUtil.setText('hud-current-road', this.routeRoad.toUpperCase());
+    if (this.routeRoad) this.setRoadName(this.routeRoad.toUpperCase());
     const step = r.steps[idx];
     const distToNext = step ? Math.max(0, step.along - this.alongM) : 0;
     this.distToNextManeuver = this.isNavigating ? distToNext : null;
@@ -1430,10 +1436,35 @@ class CtApp {
     if (CtNative.isAndroid && CtNative.hasVoiceInput()) {
       window.ctOnVoiceResult = (text) => {
         if (hint) hint.style.display = 'none';
-        if (!text) { this.keyboardDictation(); return; }
+        if (!text) {
+          // old Java host (no ctOnVoiceError): the Google voice screen failed or was closed
+          if (!window.ctVoiceErrorSeen) this.toast(T('mic_google_perm'));
+          window.ctVoiceErrorSeen = false;
+          return;
+        }
         input.value = text;
         this.doSearch();
       };
+      const mic = document.getElementById('btn-mic');
+      const done = () => { mic?.classList.remove('listening'); if (hint) hint.style.display = 'none'; };
+      window.ctOnVoiceState = (st) => {
+        if (!hint) return;
+        hint.textContent = T(st === 'processing' ? 'mic_processing' : 'mic_listening');
+        hint.style.display = '';
+      };
+      window.ctOnVoiceError = (code) => {
+        window.ctVoiceErrorSeen = true;
+        done();
+        if (code === 'mic_denied') {
+          this.toast(T('mic_denied'));
+          setTimeout(() => CtNative.openAppSettings(), 1800);
+        } else if (code === 'no_match') this.toast(T('mic_no_match'));
+        else if (code === 'network') this.toast(T('mic_network'));
+        else { this.toast(T('mic_failed')); this.keyboardDictation(); }
+      };
+      const prevResult = window.ctOnVoiceResult;
+      window.ctOnVoiceResult = (text) => { done(); prevResult(text); };
+      mic?.classList.add('listening');
       if (hint) { hint.textContent = T('mic_listening'); hint.style.display = ''; }
       CtNative.startVoiceInput(CtI18n.TAGS[CtI18n.lang] || 'es-ES', T('mic_listening'));
       return;

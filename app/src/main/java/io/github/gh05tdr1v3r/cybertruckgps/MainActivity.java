@@ -144,12 +144,49 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQ_VOICE) return;
+        String error = voiceErrorCode(resultCode);
+        if (error != null) {
+            sendVoiceError(error);
+            return;
+        }
         String text = null;
         if (resultCode == RESULT_OK && data != null) {
             ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (results != null && !results.isEmpty()) text = results.get(0);
         }
         sendVoiceResult(text);
+    }
+
+    /** Error codes the voice-input screen may return, mapped to the page's names (null = no error). */
+    private static String voiceErrorCode(int resultCode) {
+        switch (resultCode) {
+            case RecognizerIntent.RESULT_NO_MATCH:
+                return "no_match";
+            case RecognizerIntent.RESULT_NETWORK_ERROR:
+            case RecognizerIntent.RESULT_SERVER_ERROR:
+                return "network";
+            case RecognizerIntent.RESULT_AUDIO_ERROR:
+            case RecognizerIntent.RESULT_CLIENT_ERROR:
+                return "failed";
+            default:
+                return null;
+        }
+    }
+
+    private void sendVoiceError(String code) {
+        if (webView == null) return;
+        webView.evaluateJavascript("window.ctOnVoiceError && window.ctOnVoiceError(" + JSONObject.quote(code) + ");", null);
+    }
+
+    /** Opens this app's page in the system settings (permissions). */
+    void openAppSettings() {
+        try {
+            Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null));
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "App settings screen not available");
+        }
     }
 
     /** Hands a new GPS fix to the page right away (called on the main thread). */
