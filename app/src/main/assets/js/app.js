@@ -475,7 +475,7 @@ class CtApp {
 
   /** Official DGT camera list (Spain): refreshed weekly, cached on the device. */
   maybeRefreshDgtRadars() {
-    if (!window.ctDgt || !CtDgt_inSpain(this.position)) return;
+    if (!CtSettings.get('dgtData') || !window.ctDgt || !CtDgt_inSpain(this.position)) return;
     if (this.dgtRadarsAsked && Date.now() - this.dgtRadarsAsked < 6 * 3600 * 1000) return;
     this.dgtRadarsAsked = Date.now();
     window.ctDgt.refreshRadars().then(() => {
@@ -488,7 +488,7 @@ class CtApp {
   updateTraffic() {
     const card = document.getElementById('hud-traffic-alert');
     if (!card) return;
-    if (!this.route || !this.isNavigating || !CtSettings.get('trafficAlerts') || !window.ctDgt || !CtDgt_inSpain(this.position)) { card.style.display = 'none'; return; }
+    if (!this.route || !this.isNavigating || !CtSettings.get('dgtData') || !window.ctDgt || !CtDgt_inSpain(this.position)) { card.style.display = 'none'; return; }
     window.ctDgt.refreshIncidents().then(() => {});
     const list = window.ctDgt.incidentsAhead(this.route, this.alongM || 0, 40000)
       .filter((x) => x.inc.isJam || x.inc.closure || x.inc.cause === 'accident' || x.inc.cause === 'works');
@@ -1007,7 +1007,8 @@ class CtApp {
     });
   }
 
-  openPois() {
+  openPois(catId) {
+    if (typeof catId === 'string') this.poiCat = catId;
     this.closeAllPanels();
     document.getElementById('poi-panel')?.classList.add('open');
     document.getElementById('tablet-telemetry-sidebar')?.classList.remove('open');
@@ -1563,7 +1564,7 @@ class CtApp {
     byId('setting-street-names').checked = !!s.speakStreetNames;
     byId('setting-heading-up').checked = !!s.headingUp;
     byId('setting-speed-warn').checked = !!s.speedWarnings;
-    if (byId('setting-traffic')) byId('setting-traffic').checked = !!s.trafficAlerts;
+    if (byId('setting-traffic')) byId('setting-traffic').checked = !!s.dgtData;
     if (byId('setting-lock')) byId('setting-lock').checked = !!s.lockWhileDriving;
     byId('setting-truck-max').value = s.truckMaxSpeedKmh;
     document.getElementById('btn-toggle-cameras')?.classList.toggle('active', !!s.cameraAlerts);
@@ -1788,7 +1789,7 @@ class CtApp {
     on('rp-cancel', 'click', () => this.clearRoute());
     on('btn-mic', 'click', () => this.startVoiceSearch());
     on('setting-lock', 'change', (e) => { CtSettings.set('lockWhileDriving', e.target.checked); this.drivingLocked = null; this.applyDrivingLock(); });
-    on('setting-traffic', 'change', (e) => CtSettings.set('trafficAlerts', e.target.checked));
+    on('setting-traffic', 'change', (e) => { CtSettings.set('dgtData', e.target.checked); if (!e.target.checked) { CtNet.ok('infocar.dgt.es'); if (window.ctCameras && this.position) window.ctCameras.merge(this.position); } });
     on('setting-zoom-turns', 'change', (e) => CtSettings.set('zoomInForTurns', e.target.checked));
     document.querySelectorAll('#sign-dist-seg button').forEach((b) => b.addEventListener('click', () => {
       CtSettings.set('signDistanceM', Number(b.dataset.m));

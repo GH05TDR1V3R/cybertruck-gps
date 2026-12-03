@@ -53,7 +53,7 @@ class CtCameras {
 
   /** OSM + official DGT list. A DGT camera within 80 m of an OSM one replaces it (keeps the OSM limit). */
   merge(pos) {
-    const dgt = window.ctDgt ? window.ctDgt.radarsNear(pos, CT_CONFIG.cameraSearchRadiusM) : [];
+    const dgt = window.ctDgt && CtSettings.get('dgtData') ? window.ctDgt.radarsNear(pos, CT_CONFIG.cameraSearchRadiusM) : [];
     const osm = (this.osm || []).filter((o) => !dgt.some((d) => {
       if (CtUtil.distance(o.lat, o.lng, d.lat, d.lng) > 80) return false;
       if (d.maxspeed == null) d.maxspeed = o.maxspeed;

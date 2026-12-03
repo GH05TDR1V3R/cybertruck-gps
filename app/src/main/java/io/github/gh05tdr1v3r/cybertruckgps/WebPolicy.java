@@ -24,6 +24,7 @@ final class WebPolicy {
             "api.openrouteservice.org",     // optional OpenRouteService driving-hgv (user key)
             "nominatim.openstreetmap.org",  // search and reverse geocoding
             "overpass-api.de",              // OSM speed_camera nodes, points of interest
+            "overpass.private.coffee",      // public Overpass mirror (fallback when overpass-api.de is busy)
             "infocar.dgt.es"                // DGT DATEX II (Spain): speed cameras and live incidents
     )));
 

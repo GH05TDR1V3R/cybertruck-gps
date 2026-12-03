@@ -118,7 +118,8 @@ sequenceDiagram
   participant A as app.js
   participant R as routing.js
   participant S as OSRM / ORS
-  N->>GPS: getGpsJson() every 1 s
+  GPS-->>N: ctOnNativeFix(json) on every new fix
+  N->>GPS: getGpsJson() every 1 s (fallback)
   GPS-->>N: fix
   N->>A: onFix(lat, lng, speed, bearing, accuracy)
   A->>A: update marker, status, speed, timer
@@ -165,7 +166,8 @@ For OSRM, duration = max(OSRM car duration, distance ÷ average truck speed sett
 | `api.openrouteservice.org` | `routing.js` (optional) | User's own key, sent in the `Authorization` header |
 | `nominatim.openstreetmap.org` | `geocode.js` | ≤ 1 request/s, no autocomplete, reverse lookups throttled to 30 s / 200 m |
 | `overpass-api.de` | `cameras.js`, `pois.js` | Cameras: 15 km radius, refreshed every ~7 km and at most every 90 s. All queries go through one queue and back off on HTTP 429/502/504. |
-| `infocar.dgt.es` | `dgt.js` via `NativeHttp` | DATEX II XML feeds (Spain): cameras (cached on the device) and incidents (at most every 5 min). Fetched by the Android host. Whole-country files, no position sent. |
+| `overpass.private.coffee` | `config.js` (`CtOverpass`) | Public Overpass mirror, used only when `overpass-api.de` fails or is busy |
+| `infocar.dgt.es` | `dgt.js` via `NativeHttp` | Off by default (setting *DGT data*). DATEX II XML feeds (Spain): cameras (cached on the device) and incidents (at most every 5 min). Fetched by the Android host. Whole-country files, no position sent. |
 
 ## Adding a host or provider
 

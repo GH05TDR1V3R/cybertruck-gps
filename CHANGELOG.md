@@ -2,6 +2,22 @@
 
 There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5, 1.5.0 = 6, 1.6.0 = 7, 1.6.1 = 8, 1.6.2 = 9, 1.6.3 = 10, 1.6.4 = 11 (3 is unused). There is no separate 1.5.x build: the fixes labelled 1.5.1 in the source are part of 1.6.0.
 
+## 1.6.1 - Overpass mirror, DGT data optional (2026-12)
+
+Release build in this repo: `versionCode 8`. Differences are against 1.6.0.
+
+### Added
+- **Second Overpass server:** when `overpass-api.de` is busy, down or too slow, POI, camera and speed-limit queries go to the public mirror `overpass.private.coffee` instead of waiting 5 s and retrying. The new host is in the allowlist, the CSP and `config.js`.
+- **GPS fixes pushed by the Android host:** every new fix is handed to the page at once (`window.ctOnNativeFix`), so the position no longer waits up to 1 s for the next poll. Polling stays as a fallback.
+- Portrait phone layout: MENU in the bottom-left corner, a smaller data box in the bottom-right corner, and a narrower, shorter manoeuvre sign so more of the map is visible.
+
+### Changed
+- **DGT data is now optional and off by default** (setting *DGT data: official cameras and traffic jams in Spain (experimental)*). The feeds often failed on the road; OpenStreetMap cameras work everywhere without them. When it is off, no DGT request is made and DGT cameras are not merged.
+- *POI* list can be opened directly on a category (used by the services button in 1.6.2).
+
+### Not included from the test build
+- A hard-coded list of one company's factories and its brand names (personal use, not suitable for a public app).
+
 ## 1.6.0 - voice in five languages, smarter speed limits (2026-12)
 
 Release build in this repo: `versionCode 7`. Differences are against 1.5.0.

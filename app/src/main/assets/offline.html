@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <!-- Keep connect-src / img-src in sync with WebPolicy.ALLOWED_HOSTS (Android) and js/config.js -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; font-src file: data:; img-src file: data: https://tile.openstreetmap.org; connect-src https://router.project-osrm.org https://api.openrouteservice.org https://nominatim.openstreetmap.org https://overpass-api.de https://infocar.dgt.es; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; font-src file: data:; img-src file: data: https://tile.openstreetmap.org; connect-src https://router.project-osrm.org https://api.openrouteservice.org https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.private.coffee https://infocar.dgt.es; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>CyberTruck GPS</title>
   <meta name="theme-color" content="#05070c">
   <link rel="stylesheet" href="fonts/fonts.css">
@@ -339,7 +339,7 @@
       <div class="truck-profile-card">
         <div class="card-heading" data-i18n="map_title">MAPA Y CONDUCCIÓN</div>
         <label class="settings-check"><input type="checkbox" id="setting-heading-up"> <span data-i18n="heading_setting">Mapa en sentido de la marcha</span></label>
-        <label class="settings-check"><input type="checkbox" id="setting-traffic"> <span data-i18n="traffic_setting">Avisos de atascos e incidencias (DGT, España)</span></label>
+        <label class="settings-check"><input type="checkbox" id="setting-traffic"> <span data-i18n="traffic_setting">Datos de la DGT: radares oficiales y atascos en España (experimental)</span></label>
         <label class="settings-check"><input type="checkbox" id="setting-speed-warn"> <span data-i18n="speed_warn">Aviso de exceso de velocidad</span></label>
         <label class="settings-check"><input type="checkbox" id="setting-lock"> <span data-i18n="lock_setting">Bloquear escritura y ajustes en marcha (más de 10 km/h)</span></label>
         <div class="settings-row">

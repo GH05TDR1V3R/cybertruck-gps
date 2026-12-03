@@ -11,6 +11,7 @@ window.CT_CONFIG = Object.freeze({
   // Network hosts: keep in sync with WebPolicy.ALLOWED_HOSTS (Android) and the CSP in offline.html.
   //   tile.openstreetmap.org, router.project-osrm.org, api.openrouteservice.org,
   //   nominatim.openstreetmap.org, overpass-api.de, infocar.dgt.es (fetched natively)
+  //   overpass.private.coffee (public Overpass mirror, used when overpass-api.de is busy or down)
   dgtRadarsUrl: 'https://infocar.dgt.es/datex2/dgt/PredefinedLocationsPublication/radares/content.xml',
   dgtIncidentsUrl: 'https://infocar.dgt.es/datex2/v3/dgt/SituationPublication/incidencias.xml',
   // Optional recorded clips, if added later, can be served by the Android host.
@@ -29,6 +30,8 @@ window.CT_CONFIG = Object.freeze({
   orsHgvUrl: 'https://api.openrouteservice.org/v2/directions/driving-hgv/geojson',
   nominatimUrl: 'https://nominatim.openstreetmap.org',
   overpassUrl: 'https://overpass-api.de/api/interpreter',
+  // second public Overpass instance, used when the main one is busy or fails
+  overpassMirrorUrl: 'https://overpass.private.coffee/api/interpreter',
   // Neutral start view (whole Iberian Peninsula) until the first GPS fix arrives.
   defaultCenter: [40.0, -3.7],
   defaultZoom: 6,
@@ -68,6 +71,9 @@ window.CtSettings = (function () {
     routingEngine: 'osrm',      // 'osrm' (car profile, no truck restrictions) | 'ors' (driving-hgv, needs user key)
     orsApiKey: '',              // stored only on this device (WebView localStorage), never in the repo
     cameraAlerts: true,
+    // DGT feeds (official Spanish cameras + live incidents). Off by default since 1.6.1:
+    // they failed often on the road; OSM cameras work everywhere without them.
+    dgtData: false,
     robotVoice: false,          // legacy flag (migrated to voice: 'robot')
     voice: 'system',            // 'system' (Android TTS) | 'robot' (TTS, low pitch). 'male'/'female' need optional recorded voice packs (not shipped)
     voiceVolume: 1.6,           // WebAudio gain for the voice clips (1.0 - 2.5)
@@ -139,19 +145,23 @@ window.CtOverpass = (function () {
   async function run(query, timeoutMs) {
     const wait = busyUntil - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    const req = () => CtUtil.fetchJson(CT_CONFIG.overpassUrl, {
+    const req = (url) => CtUtil.fetchJson(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'data=' + encodeURIComponent(query),
     }, timeoutMs);
     try {
-      return await req();
+      return await req(CT_CONFIG.overpassUrl);
     } catch (e) {
-      if (e.status === 429 || e.status === 504 || e.status === 502) {
-        busyUntil = Date.now() + 5000;
-        await new Promise((r) => setTimeout(r, 5000));
-        return req();
+      // main server busy, down or too slow: ask the mirror instead of waiting
+      if (CT_CONFIG.overpassMirrorUrl) {
+        try {
+          const r = await req(CT_CONFIG.overpassMirrorUrl);
+          CtNet.ok('overpass-api.de');
+          return r;
+        } catch (e2) { /* both failed */ }
       }
+      if (e.status === 429) busyUntil = Date.now() + 5000;
       throw e;
     }
   }

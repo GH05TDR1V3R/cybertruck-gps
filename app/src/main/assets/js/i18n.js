@@ -162,7 +162,7 @@ window.CtI18n = (function () {
     sec_title: ['TRAMO VIGILADO · MEDIA', 'SECTION CONTROL · AVERAGE', 'TRONÇON CONTRÔLÉ · MOYENNE', 'ABSCHNITTSKONTROLLE · SCHNITT', 'TUTOR · MEDIA'],
     radar_dgt: ['RADAR (DGT)', 'CAMERA (DGT)', 'RADAR (DGT)', 'BLITZER (DGT)', 'AUTOVELOX (DGT)'],
     radar_section: ['RADAR DE TRAMO', 'SECTION CAMERA', 'RADAR DE TRONÇON', 'ABSCHNITTSKONTROLLE', 'TUTOR'],
-    traffic_setting: ['Avisos de atascos e incidencias (DGT, España)', 'Traffic jam and incident alerts (DGT, Spain)', 'Alertes bouchons et incidents (DGT, Espagne)', 'Stau- und Störungswarnungen (DGT, Spanien)', 'Avvisi code e incidenti (DGT, Spagna)'],
+    traffic_setting: ['Datos de la DGT: radares oficiales y atascos en España (experimental)', 'DGT data: official cameras and traffic jams in Spain (experimental)', 'Données DGT : radars officiels et bouchons en Espagne (expérimental)', 'DGT-Daten: offizielle Blitzer und Staus in Spanien (experimentell)', 'Dati DGT: autovelox ufficiali e code in Spagna (sperimentale)'],
     itin_title: ['ITINERARIO', 'ITINERARY', 'ITINÉRAIRE', 'ROUTENLISTE', 'ITINERARIO'],
     itin_now: ['AHORA', 'NOW', 'MAINTENANT', 'JETZT', 'ORA'],
     itin_arrive: ['Llegada a {dest}', 'Arrival at {dest}', 'Arrivée à {dest}', 'Ankunft in {dest}', 'Arrivo a {dest}'],

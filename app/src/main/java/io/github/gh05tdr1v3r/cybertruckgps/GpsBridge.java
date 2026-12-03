@@ -132,6 +132,9 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
             return; // keep the fresher, more precise GPS fix
         }
         last = location;
+        if (activity instanceof MainActivity && isLocalPage()) {
+            ((MainActivity) activity).pushFix(getGpsJson());
+        }
     }
 
     @Override

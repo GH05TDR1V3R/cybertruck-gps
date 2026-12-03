@@ -152,6 +152,12 @@ public class MainActivity extends Activity {
         sendVoiceResult(text);
     }
 
+    /** Hands a new GPS fix to the page right away (called on the main thread). */
+    void pushFix(String json) {
+        if (webView == null || json == null) return;
+        webView.evaluateJavascript("window.ctOnNativeFix && window.ctOnNativeFix(" + JSONObject.quote(json) + ");", null);
+    }
+
     private void sendVoiceResult(String text) {
         if (webView == null) return;
         String arg = text == null ? "null" : JSONObject.quote(text);

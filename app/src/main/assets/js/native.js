@@ -27,8 +27,7 @@ window.CtNative = (function () {
     if (isAndroid) {
       call('requestGps');
       let lastTime = 0;
-      setInterval(() => {
-        const raw = call('getGpsJson');
+      const handle = (raw) => {
         if (!raw) return;
         let g;
         try { g = JSON.parse(raw); } catch (e) { return; }
@@ -47,7 +46,11 @@ window.CtNative = (function () {
           bearing: g.bearing >= 0 ? g.bearing : null,
           time: g.time,
         });
-      }, 1000);
+      };
+      // The Android host pushes every fix as soon as it arrives (no up-to-1 s polling delay);
+      // polling stays as a fallback. lastTime avoids handling the same fix twice.
+      window.ctOnNativeFix = handle;
+      setInterval(() => handle(call('getGpsJson')), 1000);
       return;
     }
 
