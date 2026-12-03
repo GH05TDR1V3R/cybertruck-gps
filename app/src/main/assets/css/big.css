@@ -503,3 +503,18 @@ body.driving-locked .mic-btn { box-shadow: 0 0 16px rgba(255, 0, 255, 0.9); }
 .cyber-search-input-box { min-width: 0; overflow: hidden; }
 .cyber-search-input-box input { flex: 1 1 auto; min-width: 0; width: auto; }
 .cyber-search-input-box button, .cyber-search-input-box svg { flex: 0 0 auto; }
+
+/* v1.5.1 - fixes from the simulated test campaign */
+/* status bar: the network chip never pushes the clock off screen */
+.net-chip { max-width: 34vw; flex-shrink: 1; min-width: 0; }
+/* "Where am I?": name field on its own line, button below (field was too narrow on phones) */
+.wp-save-row { flex-wrap: wrap; }
+.wp-save-row input { flex: 1 1 100%; min-height: 48px; font-size: 17px; }
+.wp-save-row .rp-btn { flex: 1 1 100%; }
+/* compact far bar: the next maneuver may use two lines */
+.nav-sign.far .nav-far-next { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* phones in portrait: the street name goes on its own line above MENU and the data box */
+@media (max-width: 520px) {
+  .footer-data { flex-wrap: wrap; }
+  .footer-data .street-bar { order: -1; flex: 1 1 100%; align-self: stretch; font-size: 15px; padding: 6px 10px; -webkit-line-clamp: 1; }
+}

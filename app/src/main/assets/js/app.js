@@ -86,7 +86,9 @@ class CtApp {
     const chip = document.getElementById('net-chip');
     if (chip) {
       chip.style.display = down.length ? '' : 'none';
-      chip.textContent = `⚠ ${down.map((h) => T(names[h])).join(' · ')}`;
+      const short = { 'router.project-osrm.org': 'OSRM', 'api.openrouteservice.org': 'ORS', 'overpass-api.de': 'POI', 'nominatim.openstreetmap.org': '🔎', 'infocar.dgt.es': 'DGT' };
+      chip.textContent = `⚠ ${T('net_short')}: ${down.map((h) => short[h]).join(' ')}`;
+      chip.title = down.map((h) => T(names[h])).join(' · ');
     }
     if (host && names[host]) {
       this.netToasted = this.netToasted || {};
@@ -249,7 +251,7 @@ class CtApp {
     } else if (status === 'waiting') {
       CtUtil.setText('neo-status-system-text', T('gps_waiting'));
     }
-    if (prev === 'ok' && status === 'lost' && this.isNavigating) window.ctAudio.say(['gps_lost'], 'Señal GPS perdida.', { priority: 1 });
+    if (prev === 'ok' && status === 'lost' && this.isNavigating) window.ctAudio.say(['gps_lost'], T('v_gps_lost'), { priority: 1 });
   }
 
   /** Detects a GPS that stopped delivering fixes while navigating. */
@@ -403,21 +405,23 @@ class CtApp {
 
     const truckMax = Number(CtSettings.get('truckMaxSpeedKmh')) || 90;
     const allowed = limit ? Math.min(limit, truckMax) : truckMax;
-    const over = this.speedKmh != null && this.speedKmh > allowed + 4;
+    // no warning while the limit belongs to the road we just left (after a maneuver), and only
+    // after ~6 s above the limit, so a slip road or a short overtake does not trigger it
+    const over = !window.ctSpeedLimit.stale && this.speedKmh != null && this.speedKmh > allowed + 4;
     this.overSpeedCount = over ? this.overSpeedCount + 1 : 0;
-    const warn = this.overSpeedCount >= 3 && CtSettings.get('speedWarnings');
+    const warn = this.overSpeedCount >= 6 && CtSettings.get('speedWarnings');
     document.body.classList.toggle('overspeed', warn);
     if (warn && Date.now() - this.lastOverSpeedWarn > 60000) {
       this.lastOverSpeedWarn = Date.now();
       window.ctAudio.alarm();
-      window.ctAudio.say(['overspeed'], 'Estás superando el límite de velocidad.', { priority: 1 });
+      window.ctAudio.say(['overspeed'], T('v_overspeed'), { priority: 1 });
     }
   }
 
   async updateStreetName() {
     const r = await window.ctGeocoder.reverse(this.position);
     if (!r) return;
-    CtUtil.setText('hud-current-road', r.road ? r.road.toUpperCase() : '--');
+    if (!this.routeRoad) CtUtil.setText('hud-current-road', r.road ? r.road.toUpperCase() : '--');
     CtUtil.setText('hud-current-place', r.place || '');
     if (!this.route) CtUtil.setText('maneuver-street-name', r.road || '');
   }
@@ -449,7 +453,7 @@ class CtApp {
       const keys = ['radar'];
       const lim = cam.maxspeed && [30, 40, 50, 60, 70, 80, 90, 100, 110, 120].includes(Number(cam.maxspeed)) ? `lim${cam.maxspeed}` : null;
       if (lim) keys.push(lim);
-      setTimeout(() => window.ctAudio.say(keys, `Atención, radar más adelante${cam.maxspeed ? `. Límite ${cam.maxspeed}` : ''}.`, { priority: 2 }), 500);
+      setTimeout(() => window.ctAudio.say(keys, T('v_radar') + (cam.maxspeed ? T('v_limit', { n: cam.maxspeed }) : ''), { priority: 2 }), 500);
     }
   }
 
@@ -679,7 +683,7 @@ class CtApp {
     const d = this.destination;
     // drop a stop we already reached
     this.via = this.via.filter((v) => CtUtil.distance(v.lat, v.lng, this.position[0], this.position[1]) > 120);
-    if (!isReroute) { this.setBusy(true, T('calculating')); window.ctAudio.say(['calc'], 'Calculando ruta.', { priority: 1 }); }
+    if (!isReroute) { this.setBusy(true, T('calculating')); window.ctAudio.say(['calc'], T('v_calc'), { priority: 1 }); }
     try {
       const route = await window.ctRouter.route(this.position, [d.lat, d.lng], d.name, this.via.map((v) => [v.lat, v.lng]));
       this.route = CtApp.prepareRoute(route);
@@ -696,7 +700,7 @@ class CtApp {
         if (btn) btn.disabled = false;
         if (!this.isNavigating) { CtUtil.setText('start-btn-text', T('start_route')); this.openRoutePanel(); }
       } else {
-        window.ctAudio.say(['reroute'], 'Ruta recalculada.', { priority: 1 });
+        window.ctAudio.say(['reroute'], T('v_reroute'), { priority: 1 });
       }
     } catch (e) {
       const msg = e.name === 'AbortError' ? T('no_connection') : (e.message || String(e));
@@ -782,7 +786,7 @@ class CtApp {
       if (this.offRouteCount >= 3 && Date.now() - this.lastRerouteTime > CT_CONFIG.rerouteMinIntervalMs) {
         this.lastRerouteTime = Date.now();
         this.toast(T('offroute_toast'));
-        window.ctAudio.say(['offroute'], 'Fuera de ruta. Recalculando.', { priority: 2 });
+        window.ctAudio.say(['offroute'], T('v_offroute'), { priority: 2 });
         this.calculateRoute(true);
         return;
       }
@@ -801,6 +805,19 @@ class CtApp {
     let idx = r.steps.findIndex((st, i) => i > 0 && st.coordIdx > seg && !CtSigns.isSilent(st));
     if (idx < 0) idx = r.steps.length - 1;
     this.nextStepIdx = idx;
+    // Road we are on = the step whose start we have passed. While on the route this is
+    // better than reverse geocoding: no network, no delay, and it changes at the maneuver.
+    let cur = 0;
+    for (let i = 0; i < r.steps.length; i++) { if (r.steps[i].coordIdx <= seg) cur = i; else break; }
+    if (cur !== this.curStepIdx) {
+      this.curStepIdx = cur;
+      window.ctSpeedLimit.force(this.position);   // new road: ask for its limit 80 m after the maneuver
+    }
+    const cs = r.steps[cur] || {};
+    let road = [cs.ref, cs.name].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
+    if (!road && (cs.destinations || cs.exitRef)) road = `➜ ${cs.destinations || `${T('exit')} ${cs.exitRef}`}`;   // unnamed slip road
+    this.routeRoad = this.isNavigating && this.offRouteCount === 0 && road ? road : null;
+    if (this.routeRoad) CtUtil.setText('hud-current-road', this.routeRoad.toUpperCase());
     const step = r.steps[idx];
     const distToNext = step ? Math.max(0, step.along - this.alongM) : 0;
     this.distToNextManeuver = this.isNavigating ? distToNext : null;
@@ -818,7 +835,7 @@ class CtApp {
     this.announce(step, distToNext, idx);
 
     if (remaining < 30) {
-      window.ctAudio.say(['arrive'], 'Has llegado a tu destino.', { priority: 2 });
+      window.ctAudio.say(['arrive'], T('v_arrive'), { priority: 2 });
       this.stopNavigation();
     }
   }
@@ -922,7 +939,15 @@ class CtApp {
     const lane = CtSigns.laneKey(step.lanes);
     if (lane && hit[1] !== 'd2000') keys.push(lane);
     if (this.thenStep && (hit[1] === 'now' || hit[1] === 'd100' || hit[1] === 'd300')) keys.push('then', CtSigns.actionKey(this.thenStep));
-    const text = (hit[1] === 'now' ? '' : `En ${CtUtil.formatDistance(dist).replace('km', 'kilómetros').replace(' m', ' metros')}, `) + CtSigns.instruction(step);
+    // spoken distance = the announced threshold (same as the recorded clip), in the UI language
+    const said = { d2000: T('v_km2'), d1000: T('v_km1'), d500: T('v_m', { n: 500 }), d300: T('v_m', { n: 300 }), d100: T('v_m', { n: 100 }) }[hit[1]];
+    let instr = CtSigns.instruction(step);
+    if (said && CtI18n.lang !== 'de') instr = instr.charAt(0).toLowerCase() + instr.slice(1);
+    let text = (said ? T('v_in', { d: said }) : '') + instr + '.';
+    if (keys.includes('then') && this.thenStep) {
+      const t2 = CtSigns.instruction(this.thenStep);
+      text += ' ' + T('v_then') + (CtI18n.lang === 'de' ? t2 : t2.charAt(0).toLowerCase() + t2.slice(1)) + '.';
+    }
     window.ctAudio.ding();
     setTimeout(() => window.ctAudio.say(keys, text, { priority: 2, tail: step.name || '' }), 220);
   }
@@ -938,7 +963,7 @@ class CtApp {
     document.getElementById('btn-start-route')?.classList.add('navigating');
     document.getElementById('preview-banner').style.display = 'none';
     document.getElementById('nav-sign').style.display = '';
-    window.ctAudio.say(['start'], 'Iniciando ruta. Conduce con precaución.', { priority: 2 });
+    window.ctAudio.say(['start'], T('v_start'), { priority: 2 });
     if (this.position) this.map.setView(this.position, this.camera.speedZoom(this.speedKmh));
     this.camera.frame(true);
     this.updateNavigation();
@@ -1151,7 +1176,7 @@ class CtApp {
       box.append(r);
       if (p.cat === 'services' && p.distanceM < 2000 && p.distanceM > 1200 && !this.announcedPois.has(p.id)) {
         this.announcedPois.add(p.id);
-        window.ctAudio.say(['services'], 'Área de servicio próxima.', { priority: 1 });
+        window.ctAudio.say(['services'], T('v_services'), { priority: 1 });
       }
     });
   }
@@ -1437,7 +1462,7 @@ class CtApp {
     const hint = document.getElementById('mic-hint');
     document.getElementById('btn-mic')?.classList.remove('listening');
     if (hint) { hint.textContent = T('mic_hint'); hint.style.display = ''; }
-    if (input) { input.readOnly = false; input.focus(); input.click(); }
+    if (input) { input.focus(); input.click(); }
   }
 
   // ------------------------------------------------------------------ search
@@ -1844,16 +1869,16 @@ class CtApp {
       const v = window.ctAudio.cycleVoice();
       this.refreshVoiceUi();
       window.ctAudio.unlock();
-      setTimeout(() => window.ctAudio.say(['voice_on'], 'Voz de navegación activada.', { priority: 2 }), 150);
+      setTimeout(() => window.ctAudio.say(['voice_on'], T('v_voice_on'), { priority: 2 }), 150);
       this.toast(T(`voice_${v}`));
     });
     document.querySelectorAll('#voice-seg button').forEach((b) => b.addEventListener('click', () => {
       window.ctAudio.setVoice(b.dataset.voice);
       this.refreshVoiceUi();
-      setTimeout(() => window.ctAudio.say(['voice_on'], 'Voz de navegación activada.', { priority: 2 }), 150);
+      setTimeout(() => window.ctAudio.say(['voice_on'], T('v_voice_on'), { priority: 2 }), 150);
     }));
     on('setting-voice-volume', 'input', (e) => CtSettings.set('voiceVolume', parseFloat(e.target.value)));
-    on('btn-test-voice', 'click', () => window.ctAudio.say(['d300', 'right', 'lane_right'], 'En trescientos metros, gira a la derecha. Usa el carril derecho.', { priority: 2 }));
+    on('btn-test-voice', 'click', () => window.ctAudio.say(['d300', 'right', 'lane_right'], T('v_test'), { priority: 2 }));
     on('setting-street-names', 'change', (e) => CtSettings.set('speakStreetNames', e.target.checked));
     on('setting-speed-warn', 'change', (e) => CtSettings.set('speedWarnings', e.target.checked));
     on('setting-truck-max', 'change', (e) => {

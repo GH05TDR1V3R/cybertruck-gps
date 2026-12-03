@@ -7,9 +7,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.location.LocationListener;
+import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
-import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -17,7 +18,9 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -26,6 +29,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * JavaScript bridge exposed to the local page as {@code window.AndroidGps}.
@@ -40,6 +44,8 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
     private static final long MIN_TIME_MS = 1000L;
     /** A GPS fix younger than this wins over a network fix. */
     private static final long GPS_PREFERENCE_MS = 5000L;
+    /** BCP 47 tags the page may pass for TTS / voice input, e.g. "es-ES", "de-DE". */
+    private static final Pattern LANGUAGE_TAG = Pattern.compile("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}");
 
     private final Activity activity;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -52,6 +58,7 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
     private volatile boolean listening = false;
     private final AudioManager audioManager;
     private AudioFocusRequest focusRequest;
+    private volatile Locale ttsLocale = new Locale("es", "ES");
 
     private volatile Location last;
     private volatile long lastGpsFixElapsed = 0L;
@@ -148,12 +155,47 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
             Log.w(TAG, "TextToSpeech init failed: " + status);
             return;
         }
-        int result = tts.setLanguage(new Locale("es", "ES"));
-        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-            Log.w(TAG, "Spanish TTS voice not installed; using the engine default");
-        }
+        applyLanguage();
+        // Prompts use the navigation stream and duck music / radio apps while they speak.
+        tts.setAudioAttributes(navigationAttributes());
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override
+            public void onStart(String utteranceId) {
+                main.post(() -> requestDuck(true));
+            }
+
+            @Override
+            public void onDone(String utteranceId) {
+                main.post(() -> requestDuck(false));
+            }
+
+            @Override
+            public void onError(String utteranceId) {
+                main.post(() -> requestDuck(false));
+            }
+
+            @Override
+            public void onStop(String utteranceId, boolean interrupted) {
+                main.post(() -> requestDuck(false));
+            }
+        });
         applyVoice();
         ttsReady = true;
+    }
+
+    private void applyLanguage() {
+        if (tts == null) return;
+        int result = tts.setLanguage(ttsLocale);
+        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            Log.w(TAG, "TTS voice for " + ttsLocale.toLanguageTag() + " not installed; using the engine default");
+        }
+    }
+
+    private static AudioAttributes navigationAttributes() {
+        return new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build();
     }
 
     private void applyVoice() {
@@ -264,6 +306,11 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
     @JavascriptInterface
     public boolean duckAudio(boolean on) {
         if (!isLocalPage()) return false;
+        if (on && isInCall()) return false;
+        return requestDuck(on);
+    }
+
+    private synchronized boolean requestDuck(boolean on) {
         if (audioManager == null) return true;
         if (!on) {
             if (Build.VERSION.SDK_INT >= 26 && focusRequest != null) {
@@ -274,9 +321,10 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
             }
             return true;
         }
-        if (isInCall()) return false;
         if (Build.VERSION.SDK_INT >= 26) {
+            if (focusRequest != null) return true; // already ducking
             focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(navigationAttributes())
                     .setOnAudioFocusChangeListener(change -> { })
                     .build();
             return audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
@@ -291,6 +339,34 @@ final class GpsBridge implements LocationListener, TextToSpeech.OnInitListener {
         if (!isLocalPage() || audioManager == null) return false;
         int mode = audioManager.getMode();
         return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION;
+    }
+
+    /** Spoken prompts follow the UI language (es-ES, en-GB, fr-FR, de-DE, it-IT). */
+    @JavascriptInterface
+    public void setTtsLanguage(String tag) {
+        if (!isLocalPage() || tag == null || !LANGUAGE_TAG.matcher(tag).matches()) return;
+        ttsLocale = Locale.forLanguageTag(tag);
+        main.post(this::applyLanguage);
+    }
+
+    /** True when a system voice-input screen (e.g. Google) is installed. */
+    @JavascriptInterface
+    public boolean hasVoiceInput() {
+        if (!isLocalPage()) return false;
+        Intent probe = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        return !activity.getPackageManager().queryIntentActivities(probe, 0).isEmpty();
+    }
+
+    /**
+     * Opens the system voice-input screen. The app itself never records audio (no
+     * RECORD_AUDIO permission); the text comes back in {@code window.ctOnVoiceResult}.
+     */
+    @JavascriptInterface
+    public void startVoiceInput(String languageTag, String prompt) {
+        if (!isLocalPage() || !(activity instanceof MainActivity)) return;
+        String lang = languageTag != null && LANGUAGE_TAG.matcher(languageTag).matches() ? languageTag : "es-ES";
+        String p = prompt == null ? "" : (prompt.length() > 80 ? prompt.substring(0, 80) : prompt);
+        main.post(() -> ((MainActivity) activity).startVoiceRecognition(lang, p));
     }
 
     /** Keeps the screen on while navigating (no WAKE_LOCK permission needed). */

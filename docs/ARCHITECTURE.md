@@ -60,14 +60,14 @@ flowchart TB
 | `MainActivity` | Creates the WebView, applies all `WebSettings` hardening, requests location permission, applies system-bar insets, starts and stops GPS on `onStart`/`onStop`, and recovers if the renderer crashes |
 | `MainActivity.LocalOnlyClient` | `shouldOverrideUrlLoading` keeps navigation on `file:///android_asset/` and opens other links in the browser. `shouldInterceptRequest` returns a 403 for any host that is not allowlisted. It also tracks the current URL for the bridge. |
 | `MainActivity.LocalChromeClient` | Grants geolocation only to the local origin, denies camera, microphone and MIDI requests, and forwards console logs in debug builds only |
-| `GpsBridge` | `window.AndroidGps (GPS, TTS, battery, keep-awake, audio focus, in-call)`: GPS and network fixes (GPS preferred for 5 s), Spanish TTS with a robot-voice option, battery level, keep-screen-on. Every method checks that the local page is showing. |
+| `GpsBridge` | `window.AndroidGps (GPS, TTS, battery, keep-awake, audio focus, in-call)`: GPS and network fixes (GPS preferred for 5 s), TTS in the UI language on the navigation audio stream (other apps are ducked while it speaks), robot-voice option, system voice input for search, battery level, keep-screen-on. Every method checks that the local page is showing. |
 | `WebPolicy` | Start URL, allowlisted HTTPS hosts and URL classification helpers |
 
 Manifest highlights:
 - Permissions: `INTERNET`, `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` only.
 - `allowBackup="false"`, plus data-extraction rules that exclude everything.
 - `networkSecurityConfig` that allows HTTPS only and trusts system CAs only.
-- `<queries>` for the TTS service and HTTPS browser intents (Android 11+ package visibility).
+- `<queries>` for the TTS service, the system voice-input screen (`RECOGNIZE_SPEECH`) and HTTPS browser intents (Android 11+ package visibility).
 
 ### Bridge API (`window.AndroidGps (GPS, TTS, battery, keep-awake, audio focus, in-call)`)
 
@@ -79,7 +79,10 @@ Manifest highlights:
 | `hasLocation()` | A fix is available |
 | `getGpsJson()` | `{hasLocation, permission, lat, lng, accuracy, speed (m/s or -1), bearing (deg or -1), time, provider}` |
 | `getBatteryJson()` | `{level, charging}` from `ACTION_BATTERY_CHANGED` |
-| `speak(text)` / `stopSpeech()` | Spanish TTS (max. 400 characters) |
+| `speak(text)` / `stopSpeech()` | TTS (max. 400 characters), ducks other audio while speaking |
+| `setTtsLanguage(tag)` | TTS language (BCP 47 tag such as `es-ES`, `en-GB`), follows the UI language |
+| `duckAudio(bool)` / `isInCall()` | Transient audio focus with ducking / phone call in progress |
+| `hasVoiceInput()` / `startVoiceInput(tag, prompt)` | Opens the system voice-input screen; the text comes back in `window.ctOnVoiceResult(text)`. The app has no microphone permission. |
 | `setRobotVoice(bool)` | Pitch 0.7 and rate 1.05, or normal |
 | `setKeepScreenOn(bool)` | Toggles `FLAG_KEEP_SCREEN_ON` |
 

@@ -3,8 +3,8 @@
  * Static texts use data-i18n / data-i18n-ph / data-i18n-title attributes;
  * dynamic texts call CtI18n.t(key, vars). Each entry: [es, en, fr, de, it].
  *
- * Spoken prompts are Spanish only for now; in other languages the on-screen
- * texts are translated and the voice keeps speaking Spanish.
+ * Spoken prompts (v_* keys) are translated too: the phone's text-to-speech
+ * speaks them in the interface language.
  */
 'use strict';
 
@@ -179,11 +179,32 @@ window.CtI18n = (function () {
     locked_search: ['En marcha solo búsqueda por voz: pulsa 🎤', 'While moving, voice search only: tap 🎤', 'En roulant, recherche vocale uniquement : touchez 🎤', 'Während der Fahrt nur Sprachsuche: 🎤 tippen', 'In marcia solo ricerca vocale: tocca 🎤'],
     lock_setting: ['Bloquear escritura y ajustes en marcha (más de 10 km/h)', 'Lock typing and settings while moving (over 10 km/h)', 'Bloquer la saisie et les réglages en roulant (plus de 10 km/h)', 'Tippen und Einstellungen während der Fahrt sperren (über 10 km/h)', 'Blocca digitazione e impostazioni in marcia (oltre 10 km/h)'],
     net_down: ['Datos no disponibles: {what}. Reintentando…', 'Data not available: {what}. Retrying…', 'Données indisponibles : {what}. Nouvel essai…', 'Daten nicht verfügbar: {what}. Neuer Versuch…', 'Dati non disponibili: {what}. Nuovo tentativo…'],
+    net_short: ['SIN DATOS', 'NO DATA', 'HORS LIGNE', 'KEINE DATEN', 'NO DATI'],
     net_osrm: ['rutas (OSRM)', 'routing (OSRM)', 'itinéraires (OSRM)', 'Routen (OSRM)', 'percorsi (OSRM)'],
     net_ors: ['rutas de camión (ORS)', 'truck routing (ORS)', 'itinéraires PL (ORS)', 'LKW-Routen (ORS)', 'percorsi camion (ORS)'],
     net_overpass: ['POI y radares (OSM)', 'POI and cameras (OSM)', 'POI et radars (OSM)', 'POI und Blitzer (OSM)', 'POI e autovelox (OSM)'],
     net_nominatim: ['buscador (Nominatim)', 'search (Nominatim)', 'recherche (Nominatim)', 'Suche (Nominatim)', 'ricerca (Nominatim)'],
     net_dgt: ['DGT', 'DGT', 'DGT', 'DGT', 'DGT'],
+    // spoken phrases: the phone's text-to-speech says them in the UI language
+    v_in: ['En {d}, ', 'In {d}, ', 'Dans {d}, ', 'In {d} ', 'Tra {d}, '],
+    v_m: ['{n} metros', '{n} metres', '{n} mètres', '{n} Metern', '{n} metri'],
+    v_km1: ['1 kilómetro', '1 kilometre', '1 kilomètre', '1 Kilometer', '1 chilometro'],
+    v_km2: ['2 kilómetros', '2 kilometres', '2 kilomètres', '2 Kilometern', '2 chilometri'],
+    v_then: ['Después, ', 'Then ', 'Ensuite, ', 'Danach ', 'Poi '],
+    v_gps_lost: ['Señal GPS perdida.', 'GPS signal lost.', 'Signal GPS perdu.', 'GPS-Signal verloren.', 'Segnale GPS perso.'],
+    v_overspeed: ['Estás superando el límite de velocidad.', 'You are over the speed limit.', 'Vous dépassez la limite de vitesse.', 'Sie überschreiten das Tempolimit.', 'Stai superando il limite di velocità.'],
+    v_radar: ['Atención, radar más adelante.', 'Speed camera ahead.', 'Attention, radar devant.', 'Achtung, Blitzer voraus.', 'Attenzione, autovelox più avanti.'],
+    v_limit: [' Límite {n}.', ' Limit {n}.', ' Limite {n}.', ' Tempolimit {n}.', ' Limite {n}.'],
+    v_calc: ['Calculando ruta.', 'Calculating route.', 'Calcul de l’itinéraire.', 'Route wird berechnet.', 'Calcolo del percorso.'],
+    v_reroute: ['Ruta recalculada.', 'Route recalculated.', 'Itinéraire recalculé.', 'Route neu berechnet.', 'Percorso ricalcolato.'],
+    v_offroute: ['Fuera de ruta. Recalculando.', 'Off route. Recalculating.', 'Hors itinéraire. Nouveau calcul.', 'Route verlassen. Neuberechnung.', 'Fuori percorso. Ricalcolo.'],
+    v_arrive: ['Has llegado a tu destino.', 'You have arrived at your destination.', 'Vous êtes arrivé à destination.', 'Sie haben Ihr Ziel erreicht.', 'Sei arrivato a destinazione.'],
+    v_start: ['Iniciando ruta. Conduce con precaución.', 'Starting route. Drive carefully.', 'Départ. Soyez prudent.', 'Route gestartet. Fahren Sie vorsichtig.', 'Percorso avviato. Guida con prudenza.'],
+    v_services: ['Área de servicio próxima.', 'Service area ahead.', 'Aire de service à proximité.', 'Rastanlage voraus.', 'Area di servizio in arrivo.'],
+    v_voice_on: ['Voz de navegación activada.', 'Navigation voice on.', 'Voix de navigation activée.', 'Navigationsansage an.', 'Voce di navigazione attivata.'],
+    v_test: ['En trescientos metros, gira a la derecha. Usa el carril derecho.', 'In three hundred metres, turn right. Use the right lane.', 'Dans trois cents mètres, tournez à droite. Prenez la voie de droite.', 'In dreihundert Metern rechts abbiegen. Benutzen Sie die rechte Spur.', 'Tra trecento metri, svolta a destra. Usa la corsia di destra.'],
+    v_rest4: ['Llevas cuatro horas conduciendo. Planifica una pausa.', 'You have been driving for four hours. Plan a break.', 'Vous conduisez depuis quatre heures. Prévoyez une pause.', 'Sie fahren seit vier Stunden. Planen Sie eine Pause.', 'Guidi da quattro ore. Pianifica una pausa.'],
+    v_rest45: ['Cuatro horas y media de conducción. Haz una pausa.', 'Four and a half hours of driving. Take a break.', 'Quatre heures et demie de conduite. Faites une pause.', 'Viereinhalb Stunden Fahrzeit. Machen Sie eine Pause.', 'Quattro ore e mezza di guida. Fai una pausa.'],
     m_no_route: ['Sin ruta', 'No route', 'Aucun itinéraire', 'Keine Route', 'Nessun percorso'],
     m_stop: ['Parada', 'Stop', 'Étape', 'Stopp', 'Tappa'],
     m_remove: ['QUITAR', 'REMOVE', 'RETIRER', 'ENTFERNEN', 'RIMUOVI'],

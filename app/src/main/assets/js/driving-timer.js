@@ -54,13 +54,13 @@ class CtDrivingTimer {
     const remaining = this.maxContinuous - this.drivingSeconds;
     if (remaining <= 1800 && remaining > 0 && !this.warned15) {
       this.warned15 = true;
-      window.ctAudio && window.ctAudio.say(['rest4'], 'Llevas cuatro horas conduciendo. Planifica una pausa.', { priority: 1 });
+      window.ctAudio && window.ctAudio.say(['rest4'], CtI18n.t('v_rest4'), { priority: 1 });
     }
     if (remaining <= 0 && !this.warnedOver) {
       this.warnedOver = true;
       if (window.ctAudio) {
         window.ctAudio.alarm();
-        window.ctAudio.say(['rest45'], 'Cuatro horas y media de conducción. Haz una pausa.', { priority: 2 });
+        window.ctAudio.say(['rest45'], CtI18n.t('v_rest45'), { priority: 2 });
       }
     }
   }

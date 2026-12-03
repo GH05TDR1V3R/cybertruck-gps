@@ -1,5 +1,5 @@
 /**
- * CyberTruck GPS - voice prompts (Spanish) and alert tones.
+ * CyberTruck GPS - voice prompts (in the UI language) and alert tones.
  *
  * Default voice: Android TextToSpeech through the bridge (Web Speech API as a
  * fallback). Optional recorded voice packs are NOT shipped in this repo. If you
@@ -57,7 +57,8 @@ class CtAudio {
     return voice === 'female' ? 'female' : 'male';
   }
 
-  usesClips() { return this.voice !== 'system'; }
+  /** Recorded clips are Spanish: other UI languages speak with the phone's TTS in that language. */
+  usesClips() { return this.voice !== 'system' && (!window.CtI18n || CtI18n.lang === 'es'); }
 
   clipUrl(pack, key) {
     const base = (CT_CONFIG.assetHost || '.').replace(/\/$/, '');
@@ -227,7 +228,7 @@ class CtAudio {
       try {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'es-ES';
+        u.lang = (window.CtI18n && CtI18n.TAGS[CtI18n.lang]) || 'es-ES';
         u.volume = 1;
         u.pitch = this.voice === 'robot' ? 0.7 : (this.voice === 'female' ? 1.15 : 1.0);
         u.rate = 1.0;

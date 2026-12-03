@@ -154,7 +154,7 @@
     }
 
     async refreshRadars(force = false) {
-      if (CtNative.isAndroid && !(window.AndroidGps && window.AndroidGps.duckAudio)) return; // old Java host: no DGT proxy
+      if (CtNative.isAndroid && !(window.AndroidGps && window.AndroidGps.duckAudio)) return; // APK built without the 1.5 Java host (no DGT proxy): skip
       if (!force && this.radarsTime && Date.now() - this.radarsTime < RADAR_MAX_AGE_MS && this.radars.length) return this.radars;
       try {
         const doc = await fetchXml(RADARS_URL, 30000);
@@ -172,7 +172,7 @@
     }
 
     async refreshIncidents(force = false) {
-      if (CtNative.isAndroid && !(window.AndroidGps && window.AndroidGps.duckAudio)) return; // old Java host: no DGT proxy
+      if (CtNative.isAndroid && !(window.AndroidGps && window.AndroidGps.duckAudio)) return; // APK built without the 1.5 Java host (no DGT proxy): skip
       if (this.loadingIncidents) return this.incidents;
       if (!force && Date.now() - this.incidentsTime < INCIDENTS_MIN_INTERVAL_MS) return this.incidents;
       this.loadingIncidents = true;

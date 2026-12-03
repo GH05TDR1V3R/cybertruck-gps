@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -26,7 +27,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 
 /** Single-activity host: a hardened WebView that renders the local navigation UI. */
@@ -34,6 +38,7 @@ public class MainActivity extends Activity {
 
     private static final String TAG = "CyberTruckGps";
     private static final int REQ_LOCATION = 1001;
+    private static final int REQ_VOICE = 1002;
     private static final String BRIDGE_NAME = "AndroidGps";
 
     private FrameLayout root;
@@ -118,6 +123,39 @@ public class MainActivity extends Activity {
         if (webView != null) {
             webView.evaluateJavascript("window.ctOnNativePermission && window.ctOnNativePermission(" + granted + ");", null);
         }
+    }
+
+    // ------------------------------------------------------------------ voice input
+
+    void startVoiceRecognition(String languageTag, String prompt) {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        if (prompt != null && !prompt.isEmpty()) intent.putExtra(RecognizerIntent.EXTRA_PROMPT, prompt);
+        try {
+            startActivityForResult(intent, REQ_VOICE);
+        } catch (ActivityNotFoundException e) {
+            sendVoiceResult(null);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_VOICE) return;
+        String text = null;
+        if (resultCode == RESULT_OK && data != null) {
+            ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (results != null && !results.isEmpty()) text = results.get(0);
+        }
+        sendVoiceResult(text);
+    }
+
+    private void sendVoiceResult(String text) {
+        if (webView == null) return;
+        String arg = text == null ? "null" : JSONObject.quote(text);
+        webView.evaluateJavascript("window.ctOnVoiceResult && window.ctOnVoiceResult(" + arg + ");", null);
     }
 
     private void openExternal(Uri uri) {

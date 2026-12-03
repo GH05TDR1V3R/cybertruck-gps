@@ -1,10 +1,31 @@
 # Changelog
 
-There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5, 1.5.0 = 6 (3 is unused).
+There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5, 1.5.0 = 6, 1.6.0 = 7, 1.6.1 = 8, 1.6.2 = 9, 1.6.3 = 10, 1.6.4 = 11 (3 is unused). There is no separate 1.5.x build: the fixes labelled 1.5.1 in the source are part of 1.6.0.
+
+## 1.6.0 - voice in five languages, smarter speed limits (2026-12)
+
+Release build in this repo: `versionCode 7`. Differences are against 1.5.0.
+
+### Added
+- **Spoken prompts in the interface language** (es, en, fr, de, it): every phrase (distances, turns, "then", cameras, speed, rest breaks, arrival) is translated, and the Android text-to-speech voice switches language with the UI (`setTtsLanguage`).
+- **Prompts duck other audio:** speech uses the navigation audio stream and lowers music or radio apps while it talks.
+- **Voice search through the system voice-input screen** (`hasVoiceInput` / `startVoiceInput`). The app still has no microphone permission: the recognizer app records, and only the text comes back.
+- **Current road from the route:** while navigating, the road name comes from the route step you are on (ref and name, or the exit/destination on an unnamed slip road), with no network request and no delay at junctions.
+
+### Changed
+- **Speed limit after a manoeuvre:** the limit of the new road is requested 80 m after the turn, and the old limit is marked stale meanwhile.
+- **Over-speed warning** only after about 6 s above the limit (was 3 s) and never while the limit belongs to the road you just left, so slip roads and short overtakes do not trigger it.
+- Spoken distances match the announcement thresholds (2 km, 1 km, 500 m, 300 m, 100 m).
+- Network status chip: short service names (OSRM, ORS, POI, DGT) so it never pushes the clock off the status bar.
+- Phone layout fixes: *Where am I?* name field on its own line, two-line next manoeuvre in the compact sign, street name on its own line in portrait.
+
+### Not included from the test build
+- Recorded voice clips (MP3) and the local asset host that served them: Android text-to-speech only, as before.
+- Hosts prepared for a 3D map (`tiles.openfreemap.org`, `elevation-tiles-prod.s3.amazonaws.com`) that the app does not use.
 
 ## 1.5.0 - speed limits, itinerary and driving lock (2026-12)
 
-Release build in this repo: `versionCode 6`. Differences are against 1.4.0. This is the planned Latest download, once a release-signing certificate without personal or organisation names is available.
+Release build in this repo: `versionCode 6`. Differences are against 1.4.0. 
 
 ### Added
 - **Road speed limits from OpenStreetMap** (`speedlimit.js`): `maxspeed` and, when mapped, the truck-specific `maxspeed:hgv`. The sign shows "?" when the limit is unknown, and a truck mark when the HGV limit is used. Queries run every 250 m or 45 s, not on every GPS fix.

@@ -16,6 +16,7 @@ class CtSpeedLimit {
     this.lastPos = null;
     this.lastTime = 0;
     this.busy = false;
+    this.stale = false;   // true right after a maneuver until the new road's limit is known
   }
 
   static parse(v) {
@@ -29,9 +30,15 @@ class CtSpeedLimit {
     return /mph/.test(s) ? Math.round(n * 1.609) : n;
   }
 
+  /** After a maneuver (new road): the next maybeUpdate() asks right away. */
+  force(pos) { this.lastPos = null; this.lastTime = 0; this.stale = true; this.forcePos = pos ? pos.slice() : null; }
+
   /** Called from onFix; does nothing most of the time. */
   maybeUpdate(pos, heading) {
     if (!pos || this.busy) return;
+    // right after a maneuver the old road is still within 25 m: wait until we are 80 m into the new one
+    if (this.forcePos && CtUtil.distance(pos[0], pos[1], this.forcePos[0], this.forcePos[1]) < 80) return;
+    this.forcePos = null;
     const now = Date.now();
     const moved = this.lastPos ? CtUtil.distance(pos[0], pos[1], this.lastPos[0], this.lastPos[1]) : Infinity;
     if (moved < CT_CONFIG.speedLimitEveryM && now - this.lastTime < CT_CONFIG.speedLimitEveryMs) return;
@@ -40,6 +47,7 @@ class CtSpeedLimit {
     this.busy = true;
     const q = `[out:json][timeout:10];way(around:25,${pos[0].toFixed(6)},${pos[1].toFixed(6)})["highway"]["highway"!~"footway|path|cycleway|service|track|steps"];out tags geom 6;`;
     CtOverpass.query(q, 12000).then((data) => {
+      this.stale = false;
       this.value = null;
       this.hgv = false;
       const ways = (data.elements || []).filter((w) => w.geometry && w.geometry.length > 1);

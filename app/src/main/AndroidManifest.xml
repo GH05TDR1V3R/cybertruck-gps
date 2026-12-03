@@ -13,6 +13,10 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- System voice input (search by voice); the recognizer app records, not us -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
         <!-- External links are opened in the user's browser -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
