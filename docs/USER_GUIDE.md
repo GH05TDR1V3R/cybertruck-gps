@@ -44,13 +44,13 @@ The app asks for three permissions only: internet and precise/approximate locati
 | Area | What it shows |
 |---|---|
 | **Status bar** (top) | GPS status and accuracy, clock and real battery level |
-| **Banner** | The next manoeuvre with a large arrow, the distance to it and the street. Before an exit or roundabout it becomes a big sign with lane arrows and destinations. Tap it to open the itinerary. |
+| **Banner** | The next manoeuvre with a large arrow and the distance to it, and at the bottom of the sign the road you are on. Before an exit or roundabout it becomes a big sign with lane arrows and destinations. Tap it to open the itinerary. |
 | **Traffic card** (Spain) | A jam, closure, accident or roadworks ahead, with distance, queue length, estimated minutes and cause |
 | **Section card** (Spain) | Live average speed inside a monitored section, with its limit |
 | **Speed bubble** (bottom left) | Your current speed, with the road speed limit from OpenStreetMap (or "?" if unknown). A small truck mark means the limit is the HGV one. |
 | **MENÚ** button | Opens the menu |
-| **Right buttons** | MARCHA/NORTE (map orientation), zoom + / − with AUTO lock, GPS re-centre |
-| **Bottom card** | Speed, remaining distance and arrival time, plus the current street |
+| **Right button rail** (always visible) | SONIDO (🔊/🔇), MARCHA/NORTE (map orientation), zoom + / − with AUTO lock, **RUTA** (whole route on screen) and **SERVICIOS** (truck fuel ahead on the route). In landscape the buttons sit in a row at the top right. |
+| **Bottom card** | Speed, remaining distance and arrival time |
 | **Attribution line** | © OpenStreetMap contributors · Leaflet · routing engine |
 
 Above 8 km/h the interface goes **clean**: only the essentials stay on screen. Tap the map to show the buttons for a few seconds. Values the app does not know yet show `--`. They are never invented.
@@ -58,10 +58,10 @@ Above 8 km/h the interface goes **clean**: only the essentials stay on screen. T
 ## 4. Planning a route
 
 1. Tap **MENÚ**, then **BUSCAR DIRECCIÓN**.
-2. Type a destination (a city, industrial estate, street or full address) and tap **BUSCAR**. You can use the keyboard's microphone key to dictate.
+2. Type a destination (a city, industrial estate, street or full address) and tap **BUSCAR**. You can also tap 🎤 to say it: the phone's voice-input screen (usually Google) opens and the text comes back to the search box. If no voice-input app is installed, or you close it, the keyboard opens and you can use its microphone key.
    - Search uses OpenStreetMap's Nominatim. Results near your position are preferred.
    - Nominatim does not allow autocomplete, so press the button to search.
-3. Tap a result. You can also tap a **recent** destination or one of the **quick destinations** (examples of large logistics hubs). **LUGARES** finds truck fuel, service areas, parking, showers, repair shops, weighbridges, ports and other places, and you can route to any of them.
+3. Tap a result. You can also tap a **recent** destination or one of **Mis sitios**. **LUGARES** finds truck fuel, service areas, parking, showers, repair shops, weighbridges, ports and other places, and you can route to any of them.
 4. The **route panel** opens with the distance, time and arrival, and:
    - **Orange warning** *"Ruta de COCHE (OSRM)…"*: the route is for a car.
    - **ORS · TRUCK badge**: an OpenRouteService truck route.
@@ -75,8 +75,9 @@ If you choose a destination before the GPS has a fix, the app waits and calculat
 - Tap **INICIAR RUTA** to start. The screen stays on while navigating.
 - The map follows the vehicle with automatic zoom by speed: close in the city, wider on roads, widest on motorways. It zooms in a little before each turn. Use **+ / −** to zoom and **AUTO** to lock or unlock the zoom. If you drag the map, the **RE-CENTRAR** button appears.
 - The banner shows the next manoeuvre and the distance to it. From about 4 km before an exit (configurable) a large sign with lane arrows and destinations appears, with the following manoeuvre on the right.
-- **NEXT SERVICES** lists fuel, parking or service areas ahead on the route (landscape layout).
-- Voice prompts play at about **1 km**, **300 m** and at the manoeuvre.
+- **SERVICIOS** on the right rail lists truck fuel stations ahead on the route; **RUTA** shows the whole route (tap the GPS button to return).
+- Voice prompts play at about **2 km**, **1 km**, **500 m**, **300 m**, **100 m** (depending on the road) and at the manoeuvre, in the interface language.
+- **Speed limit:** after a turn the app waits until you are about 80 m into the new road before asking for its limit, and warns about speeding only after about 6 seconds above it.
 - **Off-route:** if you are more than about 80 m (plus GPS accuracy) away from the route for three fixes in a row, the app recalculates. It does this at most once every 20 seconds.
 - **GPS lost:** if no fix arrives for about 12 seconds, the status bar warns you and a voice says the signal is lost.
 - **Arrival:** within 30 m of the destination the app says *"Has llegado a tu destino"* and stops navigation.
@@ -91,7 +92,7 @@ Open **MENÚ → AJUSTES Y VISTA**.
 | **Zoom del mapa** | Zoom for city, road and motorway speeds, zoom in before turns, distance to show the next exit, factory values |
 | **Idioma** (language) | Spanish, English, French, German or Italian |
 | **Voz de navegación** | System voice or robot voice, test button, say street names |
-| **Mapa y conducción** | Heading-up map, traffic and incident alerts (DGT, Spain), speeding warning, truck maximum speed, lock typing and settings above 10 km/h |
+| **Mapa y conducción** | Heading-up map, DGT data (official cameras and traffic in Spain, experimental, off by default), speeding warning, truck maximum speed, lock typing and settings above 10 km/h |
 | **POI en el mapa** | Categories drawn on the map while you drive |
 | **Motor de rutas** (routing engine) | *OSRM · CAR profile* (default, no key) or *OpenRouteService · TRUCK* (needs a key) |
 | **Clave API de OpenRouteService** | Shown only when ORS is selected. Saved on this device only. |
@@ -122,7 +123,7 @@ Notes:
 
 **Cameras**
 - Road speed limits come from OpenStreetMap (`maxspeed` / `maxspeed:hgv`), refreshed every few hundred metres.
-- Data sources for cameras: OpenStreetMap nodes tagged `highway=speed_camera`, plus the official DGT camera list when you are in Spain (downloaded by the Android host). A DGT camera within 80 m of an OSM one replaces it and keeps the OSM limit.
+- Data sources for cameras: OpenStreetMap nodes tagged `highway=speed_camera`, plus the official DGT camera list when you are in Spain and *DGT data* is on (downloaded by the Android host). A DGT camera within 80 m of an OSM one replaces it and keeps the OSM limit.
 - The app loads cameras within **15 km** and refreshes them after you move about **7 km**. The DGT list is cached on the device.
 - An alert card, three beeps and a voice message appear when a camera is less than **700 m ahead** in your direction of travel. Tap **SILENCIAR** to silence it for that camera.
 - The number in the red circle is the camera's limit, or `?` if it is unknown.
@@ -135,7 +136,7 @@ Notes:
 **Traffic ahead (Spain)**
 - While navigating, the app reads the DGT incident feed (refreshed every 5 minutes at most) and shows jams, closures, accidents and roadworks that lie ahead on your route within 40 km.
 - The card shows the distance, queue length, estimated minutes and cause. A voice warning plays when the event is within 15 km, and again within 3 km.
-- Turn it off with *Avisos de atascos e incidencias (DGT, España)*.
+- It needs *Datos de la DGT* (settings), which is off by default since 1.6.1 because the feeds were often unavailable on the road.
 
 > Check local law. Speed-camera warnings are banned or restricted in some countries. The DGT feeds may be unavailable; the app then shows no DGT data.
 
@@ -148,10 +149,10 @@ Notes:
 
 ## 10. Voice and sound
 
-- **SONIDO** (in the menu): mutes or unmutes all voice prompts and tones.
+- **SONIDO** (in the menu or on the right-hand button rail): mutes or unmutes all voice prompts and tones. The rail icon shows 🔊 or 🔇.
 - **Voz de navegación** (in the settings): the system voice, or a lower-pitched "robot" voice. Both use the Android text-to-speech engine, through the phone's MEDIA volume.
 - **Decir nombres de calles**: adds the street name to the spoken prompt.
-- Voice prompts are in Spanish. If you hear nothing, install a Spanish voice under Android *Settings → System → Languages → Text-to-speech*.
+- Voice prompts are spoken in the interface language (Spanish, English, French, German or Italian). If you hear nothing, install a voice for that language under Android *Settings → System → Languages → Text-to-speech*. While a prompt is spoken, music and radio apps are turned down.
 - Recorded voice clips are not included in this version.
 
 ## 11. Map, zoom, 3D and HUD mode
@@ -181,9 +182,9 @@ Notes:
 | Black or grey map | Check mobile data; the tile server may be rate-limiting |
 | Route error | Retry; if you use ORS, check the key and quota, or switch to OSRM |
 | No camera list | The Overpass server is busy; it retries later |
-| No DGT cameras or traffic cards | The DGT feeds are used only in Spain and may be unavailable |
+| No DGT cameras or traffic cards | Turn on *Datos de la DGT* in the settings. The feeds are used only in Spain and may be unavailable |
 | Speed-limit sign shows ? | The road has no usable `maxspeed` tag in OpenStreetMap, or the Overpass server is busy |
-| No voice | Install a Spanish TTS voice; make sure the app is not muted (menu → SONIDO) |
+| No voice | Install a TTS voice for your language; make sure the app is not muted (menu → SONIDO) |
 | Wrong street name | Street names refresh at most every 30 s or 200 m (Nominatim policy) |
 
 ## 15. Uninstalling

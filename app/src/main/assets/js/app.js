@@ -1436,12 +1436,7 @@ class CtApp {
     if (CtNative.isAndroid && CtNative.hasVoiceInput()) {
       window.ctOnVoiceResult = (text) => {
         if (hint) hint.style.display = 'none';
-        if (!text) {
-          // old Java host (no ctOnVoiceError): the Google voice screen failed or was closed
-          if (!window.ctVoiceErrorSeen) this.toast(T('mic_google_perm'));
-          window.ctVoiceErrorSeen = false;
-          return;
-        }
+        if (!text) { this.keyboardDictation(); return; }
         input.value = text;
         this.doSearch();
       };
@@ -1453,7 +1448,6 @@ class CtApp {
         hint.style.display = '';
       };
       window.ctOnVoiceError = (code) => {
-        window.ctVoiceErrorSeen = true;
         done();
         if (code === 'mic_denied') {
           this.toast(T('mic_denied'));

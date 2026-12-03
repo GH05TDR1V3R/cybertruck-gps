@@ -2,6 +2,16 @@
 
 There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5, 1.5.0 = 6, 1.6.0 = 7, 1.6.1 = 8, 1.6.2 = 9, 1.6.3 = 10, 1.6.4 = 11 (3 is unused). There is no separate 1.5.x build: the fixes labelled 1.5.1 in the source are part of 1.6.0.
 
+## 1.6.4 - stable voice search fallback (2026-12)
+
+Release build in this repo: `versionCode 11`. Differences are against 1.6.3. This is the recommended (Latest) version.
+
+### Changed
+- **Voice search:** when the voice-input screen is closed without text, the search box opens with the keyboard (and its own microphone key) instead of a message asking to check Google's microphone permission. Real errors (no match, no connection, failure) still show their own message.
+
+### Notes
+- The owner's test APK for this version is labelled `1.6.3-debug` with versionCode 8, like all 1.6.x test builds. This repo numbers it 1.6.4 (versionCode 11).
+
 ## 1.6.3 - road name in the sign, clearer voice search (2026-12)
 
 Release build in this repo: `versionCode 10`. Differences are against 1.6.2.

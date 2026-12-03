@@ -51,14 +51,14 @@
 
 ## Download
 
-Get the latest APK from the **[Releases page → Latest](https://github.com/GH05TDR1V3R/cybertruck-gps/releases/latest)** (`cybertruck-gps-1.5.0.apk`).
+Get the latest APK from the **[Releases page → Latest](https://github.com/GH05TDR1V3R/cybertruck-gps/releases/latest)** (`cybertruck-gps-1.6.4.apk`).
 
 1. Download the APK on your Android phone.
 2. Allow *Install unknown apps* for the app you used to download it (browser or file manager).
 3. Open the file, tap **Install** and grant the location permission on first start.
-4. Optional: check the file with `sha256sum cybertruck-gps-1.5.0.apk` against the checksum in the release notes.
+4. Optional: check the file with `sha256sum cybertruck-gps-1.6.4.apk` against the checksum in the release notes.
 
-Release APKs are signed with the certificate `CN=CyberTruck GPS, O=GH05TDR1V3R` (SHA-256 fingerprint `18:28:71:2F:B6:C3:A0:AA:D3:A3:E9:A7:99:22:C6:CC:1F:A3:A7:6B:D7:D4:52:A8:93:2E:F1:44:78:F9:79:F9`). Check it with `apksigner verify --print-certs`. The release notes of every version say how its APK was signed. Builds called **debug** use the application ID `io.github.gh05tdr1v3r.cybertruckgps.debug` and are test builds. Older versions (1.1.0, 1.3.1) stay on the [Releases page](https://github.com/GH05TDR1V3R/cybertruck-gps/releases) for reference. To build the app yourself, see [Build from source](#build-from-source).
+Release APKs are signed with the certificate `CN=CyberTruck GPS, O=GH05TDR1V3R` (SHA-256 fingerprint `18:28:71:2F:B6:C3:A0:AA:D3:A3:E9:A7:99:22:C6:CC:1F:A3:A7:6B:D7:D4:52:A8:93:2E:F1:44:78:F9:79:F9`). Check it with `apksigner verify --print-certs`. The release notes of every version say how its APK was signed. Builds called **debug** use the application ID `io.github.gh05tdr1v3r.cybertruckgps.debug` and are test builds. Older versions (1.1.0 to 1.6.3) stay on the [Releases page](https://github.com/GH05TDR1V3R/cybertruck-gps/releases) for reference. To build the app yourself, see [Build from source](#build-from-source).
 
 > The app has been compiled and its UI tested in headless Chrome, but **not yet on physical Android devices**. Treat it as experimental.
 
@@ -66,36 +66,42 @@ Release APKs are signed with the certificate `CN=CyberTruck GPS, O=GH05TDR1V3R` 
 
 The UI is in Spanish. These screenshots come from the same web UI running in headless Chrome with a **simulated GPS** that drives along a public motorway in Spain. Some cards (speed limit, cameras, itinerary) use **illustrative mocked data** (Overpass and DGT responses were injected), because those live services are not reachable from the test machine. In the app that data comes from OpenStreetMap and the DGT.
 
-| Menu | Route overview (OSRM, car) | Speed-limit sign* |
+| Menu | Route panel (OSRM, car) | Speed limit and button rail* |
 |---|---|---|
-| ![Menu](docs/images/releases/v1.5.0/v1.5.0-menu.png) | ![Route](docs/images/releases/v1.5.0/v1.5.0-route-panel.png) | ![Limit](docs/images/releases/v1.5.0/v1.5.0-speed-limit.png) |
+| ![Menu](docs/images/releases/v1.6.4/v1.6.4-menu.png) | ![Route](docs/images/releases/v1.6.4/v1.6.4-route-panel.png) | ![Limit](docs/images/releases/v1.6.4/v1.6.4-speed-limit.png) |
 
-| Itinerary* | Driving view* |
-|---|---|
-| ![Itinerary](docs/images/releases/v1.5.0/v1.5.0-itinerary.png) | ![Driving](docs/images/releases/v1.5.0/v1.5.0-drive.png) |
+| Section control* | Whole route (RUTA button) | Itinerary |
+|---|---|---|
+| ![Section control](docs/images/releases/v1.6.4/v1.6.4-section-control.png) | ![Overview](docs/images/releases/v1.6.4/v1.6.4-route-overview.png) | ![Itinerary](docs/images/releases/v1.6.4/v1.6.4-itinerary.png) |
 
-\*The speed-limit, camera and itinerary screenshots use illustrative mocked data. Version infographics: [1.5.0](docs/images/releases/v1.5.0/v1.5.0-infographic.png) · [1.4.0](docs/images/releases/v1.4.0/v1.4.0-infographic.png) · [1.3.1](docs/images/releases/v1.3.1/v1.3.1-infographic.png).
+| Landscape phone |
+|---|
+| ![Landscape](docs/images/releases/v1.6.4/v1.6.4-drive-landscape.png) |
+
+\*The speed-limit and section-control screenshots use illustrative mocked data. Version infographics: [1.6.4](docs/images/releases/v1.6.4/v1.6.4-infographic.png) · [1.6.3](docs/images/releases/v1.6.3/v1.6.3-infographic.png) · [1.6.2](docs/images/releases/v1.6.2/v1.6.2-infographic.png) · [1.6.1](docs/images/releases/v1.6.1/v1.6.1-infographic.png) · [1.6.0](docs/images/releases/v1.6.0/v1.6.0-infographic.png) · [1.5.0](docs/images/releases/v1.5.0/v1.5.0-infographic.png) · [1.4.0](docs/images/releases/v1.4.0/v1.4.0-infographic.png) · [1.3.1](docs/images/releases/v1.3.1/v1.3.1-infographic.png).
 
 ## Features
 
 - **Live GPS navigation** from the phone's real location. There is no simulated driving and no fake data.
 - **Itinerary** of upcoming turns, opened from the manoeuvre sign.
+- **Button rail on the right**, always visible: sound, compass, zoom with AUTO lock, **RUTA** (whole route) and **SERVICIOS** (truck fuel ahead on the route).
+- **Road name inside the manoeuvre sign**, taken from the route itself while navigating (no delay at junctions).
 - **Optional lock** of typing and settings above 10 km/h.
 - **On-map POI** while driving, for the categories you choose.
 - **Driving view for big thumbs**: a menu with large tiles, a clean map above 8 km/h, a big speed bubble, a bottom card with speed, distance and arrival, and automatic zoom by speed (city, road, motorway) with a manual lock.
 - **OpenStreetMap map** with a client-side *neon* filter or the standard OSM look, heading-up or north-up, an optional 3D tilted view and a mirrored *windscreen HUD* mode.
-- **Destination search** with Nominatim (type, or use the keyboard's dictation), recent destinations and **My places** stored only on this phone.
-- **Turn-by-turn guidance** in Spanish, on screen and spoken (Android TextToSpeech, with an optional low-pitch "robot" voice). The interface itself is available in Spanish, English, French, German and Italian.
+- **Destination search** with Nominatim (type, or tap 🎤 for the phone's voice-input screen; the app itself has no microphone permission), recent destinations and **My places** stored only on this phone.
+- **Turn-by-turn guidance** on screen and spoken in the interface language (Spanish, English, French, German or Italian) with Android text-to-speech and an optional low-pitch "robot" voice. Prompts duck music and radio apps while they speak.
 - **Lane and signpost panel**: a big exit/roundabout sign with lane arrows and destinations, shown from a configurable distance before the manoeuvre.
 - **Two routing engines**:
   - **OSRM**, the default. Car profile, no key needed, with a visible *"not a truck route"* warning, up to 3 alternatives and intermediate stops.
   - **OpenRouteService `driving-hgv`**. Uses your vehicle's height, weight, length, width and hazmat flag, and needs your own free API key.
 - **Off-route detection** with automatic rerouting.
 - **My places**, saved only on the device, plus **places for truck drivers** (OpenStreetMap through Overpass): truck fuel, service areas, rest areas, truck parking, secured parking, showers, truck wash, repair, tyres, weighbridges, vehicle inspection, motels, wineries, bottling plants, wholesale markets, distribution centres, logistics, transport companies, freight forwarders, ports, customs and intermodal terminals. With an active route they are sorted by distance still to drive, and *next services* shows what is coming up.
-- **Speed-camera alerts** from OpenStreetMap `highway=speed_camera`, plus the official **DGT** camera list in Spain, with sound and voice warnings.
-- **Section control** (Spain, DGT): live average speed between the start and end camera of a monitored section.
-- **Traffic ahead on your route** (Spain, DGT DATEX II): jams, closures, accidents and roadworks with distance, queue length, estimated minutes and cause, also spoken.
-- **Road speed limits from OpenStreetMap** (`maxspeed`, and `maxspeed:hgv` when mapped). The sign shows "?" when unknown. The speeding warning uses the lower of the road limit and your truck maximum (default 90 km/h).
+- **Speed-camera alerts** from OpenStreetMap `highway=speed_camera`, plus the official **DGT** camera list in Spain (optional, off by default), with sound and voice warnings.
+- **Section control** (Spain, DGT data on): live average speed between the start and end camera of a monitored section.
+- **Traffic ahead on your route** (Spain, DGT DATEX II, DGT data on): jams, closures, accidents and roadworks with distance, queue length, estimated minutes and cause, also spoken.
+- **Road speed limits from OpenStreetMap** (`maxspeed`, and `maxspeed:hgv` when mapped). The sign shows "?" when unknown. The speeding warning uses the lower of the road limit and your truck maximum (default 90 km/h), waits about 6 s above the limit, and ignores the old road's limit right after a turn.
 - **Driving-time assistant** that counts continuous driving from real speed and reminds you of the 4h30 guideline. It is not a tachograph.
 - **Real status values**: GPS accuracy, battery level from Android, and a clock. Anything unknown shows `--` or is hidden.
 - **Small and private**: under 1 MB, three permissions, no analytics and no ads.
@@ -112,11 +118,11 @@ flowchart LR
   C -- car route --> E[(router.project-osrm.org)]
   C -- truck route + user key --> F[(api.openrouteservice.org)]
   C -- search / street name --> G[(nominatim.openstreetmap.org)]
-  C -- speed cameras, places --> H[(overpass-api.de)]
+  C -- speed cameras, places, limits --> H[(overpass-api.de<br/>mirror: overpass.private.coffee)]
   C -- cameras, incidents - Spain --> I[(infocar.dgt.es)]
 ```
 
-The Android app is a thin, hardened host: one Activity, one WebView and one Java bridge. The navigation logic lives in plain JavaScript under `app/src/main/assets/`, so it can also be opened in a desktop browser for development. The WebView can only contact the six HTTPS hosts above, and any other link opens in your browser. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
+The Android app is a thin, hardened host: one Activity, one WebView and one Java bridge. The navigation logic lives in plain JavaScript under `app/src/main/assets/`, so it can also be opened in a desktop browser for development. The WebView can only contact the seven HTTPS hosts above, and any other link opens in your browser. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 
 ## Requirements
 
@@ -125,7 +131,7 @@ The Android app is a thin, hardened host: one Activity, one WebView and one Java
 | Android 7.0 (API 24) or newer | JDK 17 or newer (tested with OpenJDK 21) |
 | Android System WebView / Chrome kept up to date | Android SDK with platform 35 and build-tools |
 | GPS and a mobile data connection | Internet access for the first Gradle run |
-| A Spanish TTS voice (optional, for spoken prompts) | |
+| A text-to-speech voice for your language (optional, for spoken prompts) | |
 
 ## Installation
 
@@ -217,7 +223,9 @@ When enabled (**RADARES** button or the settings checkbox), the app downloads `h
 |---|---|
 | MENÚ | Open the menu: search, places, recents, route, where am I, sound, settings, back to map |
 | ¿DÓNDE ESTOY? | Shows coordinates and address, with shortcuts to help nearby (repair, fuel, police, hospital) |
-| SONIDO | Mute or unmute voice and tones |
+| SONIDO (menu or right rail) | Mute or unmute voice and tones |
+| RUTA (right rail) | Show the whole route; the GPS button returns to driving view |
+| SERVICIOS (right rail) | Truck fuel stations ahead on the route |
 | AJUSTES Y VISTA | Truck profile, routing engine, language, voice, map and driving options, zoom, 2D/3D, HUD |
 | + / − / AUTO | Zoom, with a lock for the automatic zoom |
 | MARCHA / NORTE | Heading-up or north-up map |
@@ -228,7 +236,7 @@ The full manual is in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 ## Privacy and security
 
 - **Permissions:** `INTERNET`, `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` only. There is no background location and no foreground service; GPS stops when the app is not visible.
-- **No accounts, no analytics, no ads.** Your position goes only to the services you use: route requests (OSRM or ORS), reverse geocoding and search (Nominatim), speed-camera and places lookups (Overpass) and, in Spain, the DGT traffic feeds (the DGT files are downloaded as a whole, so your position is not sent to the DGT).
+- **No accounts, no analytics, no ads.** Your position goes only to the services you use: route requests (OSRM or ORS), reverse geocoding and search (Nominatim), speed-camera, speed-limit and places lookups (Overpass: `overpass-api.de`, or the public mirror `overpass.private.coffee` when the first is busy) and, in Spain, the DGT traffic feeds (the DGT files are downloaded as a whole, so your position is not sent to the DGT).
 - **WebView hardening:**
   - It loads only `file:///android_asset/` and refuses every request to hosts outside a short allowlist.
   - Links to other sites open in your browser.
@@ -245,13 +253,13 @@ Please read this before using the app on the road.
 - **OSRM routes are car routes.** They can send a truck under low bridges, over weight-limited bridges, through HGV bans or into streets that are too narrow.
 - **OpenRouteService truck routing** is only as good as the OSM tags (`maxheight`, `maxweight`, `hgv=no` and so on), which are incomplete in many places.
 - **OpenStreetMap speed limits** are only as good as the tags. Many roads have no `maxspeed` (the sign then shows "?"), and `maxspeed:hgv` is often missing. Camera alerts still show the camera's own limit when it has one.
-- **DGT data (Spain)** comes from public DATEX II feeds that may be slow, unavailable or change format. The Android host now downloads those files itself (no CORS). The feeds could not be reached from the test machine, so the proxy is untested against a live DGT response. If they fail, the app shows no DGT cameras or incidents.
+- **DGT data (Spain)** is off by default since 1.6.1 (setting *DGT data … (experimental)*). It comes from public DATEX II feeds that may be slow, unavailable or change format. The Android host now downloads those files itself (no CORS). The feeds could not be reached from the test machine, so the proxy is untested against a live DGT response. If they fail, the app shows no DGT cameras or incidents.
 - **Speed-camera data** is community-made (OSM) or official (DGT) but may be missing, outdated or wrong, and mobile cameras are not included.
 - **Public servers:** the OSRM demo server, the OSM tile server, Nominatim and Overpass are free community services with usage limits and no uptime guarantee. For heavy use, run your own or use a commercial provider.
 - **No offline maps.** Tiles and routes need a data connection; the WebView only caches what you have already seen.
-- **Voice** is the Android text-to-speech engine. Audio focus (ducking other apps) and silence during a call are implemented in the Java bridge. Recorded voice clips are not included until their licence is confirmed. A native speech-recognition button is still not implemented; while moving, the lock falls back to the keyboard's dictation key.
+- **Voice** is the Android text-to-speech engine. Audio focus (ducking other apps) and silence during a call are implemented in the Java bridge. Recorded voice clips are not included until their licence is confirmed. Voice search opens the phone's own voice-input screen (usually Google); if none is installed, the keyboard's dictation key is used.
 - **The driving-time assistant** has no legal value, does not replace the tachograph, and resets when the app is closed.
-- **Turn instructions** for OSRM are generated in Spanish from OSRM maneuver types, so wording may sometimes be generic.
+- **Turn instructions** for OSRM are generated from OSRM maneuver types in the interface language, so wording may sometimes be generic.
 - **Device testing:** this build has been compiled and its UI tested in headless Chrome with a simulated GPS. It has **not** been verified on physical devices.
 
 ## Troubleshooting
@@ -263,9 +271,9 @@ Please read this before using the app on the road.
 | Map stays black or grey | Check your data connection. The OSM tile server may also be temporarily rate-limiting. |
 | "No se pudo calcular la ruta" | The OSRM demo server or ORS may be busy. Try again; with ORS, check your key and daily quota. |
 | "Clave de OpenRouteService no válida" | Paste the key again in AJUSTES and press GUARDAR. |
-| No spoken instructions | Install a Spanish voice in Android *Text-to-speech* settings, and check the app is not on **MUDO** (menu → SONIDO). |
+| No spoken instructions | Install a voice for your language in Android *Text-to-speech* settings, and check the app is not on **MUDO** (menu → SONIDO). |
 | "No se pudieron cargar los radares" | The public Overpass server is busy (HTTP 429/502/504). The app retries automatically later. |
-| No DGT cameras or traffic cards | The DGT feeds are only used in Spain and may be unavailable. Check *Avisos de atascos e incidencias* in the settings. |
+| No DGT cameras or traffic cards | DGT data is off by default. Turn on *Datos de la DGT* in the settings; the feeds are only used in Spain and may be unavailable. |
 | Build fails with "SDK location not found" | Create `local.properties` with `sdk.dir=(path to your Android SDK)` or set `ANDROID_HOME`. |
 
 ## FAQ
@@ -278,7 +286,7 @@ Please read this before using the app on the road.
 
 **Can I use my own tile or routing server?** Yes. Change the URLs in `app/src/main/assets/js/config.js`, the CSP in `offline.html` and `WebPolicy.ALLOWED_HOSTS` in the Java code (all three must match).
 
-**Why is the UI mostly Spanish?** It was designed for drivers in Spain. Voice prompts are Spanish; the interface can be switched to English, French, German or Italian in the settings. More translations are welcome.
+**Why is the UI mostly Spanish?** It was designed for drivers in Spain. Voice prompts follow the interface language, which can be switched to English, French, German or Italian in the settings. More translations are welcome.
 
 **Why is there no recorded voice?** Earlier test builds used pre-recorded voice clips. They are not included here until their licence for redistribution is confirmed, so the app uses the Android text-to-speech voice.
 
