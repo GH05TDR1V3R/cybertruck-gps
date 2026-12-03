@@ -526,13 +526,14 @@ body.driving-locked .mic-btn { box-shadow: 0 0 16px rgba(255, 0, 255, 0.9); }
   .bottom-cockpit-bar.neo-cockpit-layout { left: 6px; right: 6px; bottom: 6px; }
   .footer-data { justify-content: space-between; align-items: flex-end; row-gap: 6px; }
   .footer-data .igo-menu-btn { width: 82px; height: 82px; font-size: 13px; }
-  .igo-data, body.layout-landscape .igo-data, body.layout-tablet .igo-data { width: 150px; margin-left: auto; }
+  .igo-data, body.layout-landscape .igo-data, body.layout-tablet .igo-data { width: 162px; margin-left: auto; }
   .igo-row, body.layout-tablet .igo-row { padding: 4px 9px; }
   .igo-k, body.layout-tablet .igo-k { font-size: 10px; letter-spacing: 0.5px; }
-  .igo-v b { font-size: 24px !important; }
+  .igo-v b { font-size: 22px !important; }
   .igo-v { white-space: nowrap; }
   .igo-v small { font-size: 11px !important; }
-  #igo-remaining { font-size: 10px !important; margin-left: 2px; }
+  #igo-remaining { font-size: 9px !important; margin-left: 2px; }
+  .igo-row .igo-k { flex-shrink: 1; min-width: 0; overflow: hidden; }
   /* top sign: not full width, less tall */
   .nav-sign { width: auto; max-width: calc(100% - 70px); padding: 5px 8px; }
   .nav-dist, body.layout-landscape.navigating .nav-dist { font-size: 28px; }
@@ -545,3 +546,55 @@ body.driving-locked .mic-btn { box-shadow: 0 0 16px rgba(255, 0, 255, 0.9); }
   .nav-sign .lanes-row { margin-top: 5px; padding: 2px 6px; }
   .nav-sign .lane-svg { width: 32px; height: 38px; }
 }
+
+/* ==========================================================================
+   v1.6.2 (owner's request): right-hand rail always visible, like Google Maps / Waze
+   (sound, compass, zoom, whole route, services ahead); MENU in the bottom-left
+   corner in landscape too.
+   ========================================================================== */
+body.ui-clean .drive-controls, body .drive-controls { display: flex !important; }
+.drive-controls, body.navigating .drive-controls, body.ui-clean .drive-controls,
+body.layout-landscape .drive-controls, body.layout-tablet.layout-landscape .drive-controls {
+  position: fixed !important; right: 8px !important; left: auto !important; top: auto;
+  flex-direction: column !important; align-items: flex-end; gap: 6px; z-index: 1003;
+}
+.drive-controls .dc-btn { min-width: 54px; width: 54px; height: 50px; font-size: 8.5px; border-radius: 12px; }
+.drive-controls .dc-emoji { font-size: 20px; }
+.drive-controls .dc-compass { width: 54px; height: 54px; border-radius: 50%; }
+.drive-controls .dc-compass svg { width: 34px; height: 34px; }
+.drive-controls .dc-zoom { flex-direction: column !important; border-radius: 12px; }
+.drive-controls .dc-zoom .dc-btn { width: 54px; border-radius: 0; height: 44px; font-size: 26px; }
+.drive-controls .dc-zoom .dc-lock { height: 36px; font-size: 8px; }
+.drive-controls .dc-zoom .dc-btn + .dc-btn { border-left: 0 !important; border-top: 1px solid rgba(0, 245, 255, 0.25) !important; }
+#btn-recenter-map { display: none !important; }   /* the floating GPS button appears when the map was moved */
+.floating-recenter-btn { right: 72px !important; }
+
+/* portrait phones: rail above the data box */
+@media (orientation: portrait) {
+  .drive-controls { bottom: 236px !important; }
+}
+/* landscape phones: two short columns of buttons on the right, above the data box;
+   left column (sign) stops above MENU, and MENU goes to the bottom-left corner */
+@media (orientation: landscape) and (max-height: 520px) {
+  body .drive-controls, body.ui-clean .drive-controls, body.navigating .drive-controls {
+    top: 44px !important; bottom: auto !important; display: grid !important;
+    grid-template-columns: 54px 54px; grid-template-areas: "ov mu" "sv co" ". zm"; align-items: start; gap: 6px;
+  }
+  #btn-overview { grid-area: ov; } #btn-quick-services { grid-area: sv; } #btn-toggle-mute { grid-area: mu; }
+  #btn-compass { grid-area: co; } .drive-controls .dc-zoom { grid-area: zm; }
+  .drive-controls .dc-btn, .drive-controls .dc-compass { width: 54px; height: 46px; border-radius: 12px; }
+  .drive-controls .dc-zoom .dc-btn { height: 38px; }
+  .drive-controls .dc-zoom .dc-lock { height: 28px; }
+  body.layout-landscape .top-hud-bar { bottom: 92px !important; }
+  body.layout-landscape .bottom-cockpit-bar.neo-cockpit-layout,
+  body.layout-tablet.layout-landscape .bottom-cockpit-bar.neo-cockpit-layout { left: 8px !important; right: 8px !important; bottom: 6px !important; }
+  .footer-data { flex-wrap: nowrap !important; justify-content: space-between; align-items: flex-end; gap: 8px; }
+  .footer-data .street-bar { order: 0 !important; flex: 1 1 auto !important; max-width: 48vw; margin: 0 auto; align-self: flex-end; }
+  .footer-data .igo-menu-btn { width: 76px; height: 76px; }
+  .igo-data, body.layout-landscape .igo-data { width: 190px; }
+}
+/* tablets in landscape: rail in the middle of the right edge */
+@media (orientation: landscape) and (min-height: 521px) {
+  .drive-controls { top: 50% !important; bottom: auto !important; transform: translateY(-60%); }
+}
+.igo-v { white-space: nowrap; }

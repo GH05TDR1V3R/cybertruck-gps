@@ -155,6 +155,7 @@
       </div>
       <!-- Map controls (right): big and spaced for use in the cab -->
           <div class="drive-controls" id="drive-controls">
+            <button class="dc-btn" id="btn-toggle-mute"><span class="dc-emoji" id="mute-icon">🔊</span><span id="mute-label">SONIDO</span></button>
             <button class="dc-btn dc-compass" id="btn-compass" data-i18n-title="compass_hint">
               <svg viewBox="0 0 40 40" width="40" height="40"><g id="compass-needle"><polygon points="20,4 25,20 20,17 15,20" fill="#ff1e56"/><polygon points="20,36 25,20 20,23 15,20" fill="#cfe9ff"/></g><circle cx="20" cy="20" r="2.4" fill="#05070c"/></svg>
               <span id="compass-label">MARCHA</span>
@@ -164,6 +165,8 @@
               <button class="dc-btn dc-lock" id="btn-zoom-lock"><span id="zoom-lock-icon">🔓</span><span id="zoom-lock-label">AUTO</span></button>
               <button class="dc-btn dc-small" id="btn-zoom-out">－</button>
             </div>
+            <button class="dc-btn" id="btn-overview"><span class="dc-emoji">🗺️</span><span data-i18n="dc_overview">RUTA</span></button>
+            <button class="dc-btn" id="btn-quick-services"><span class="dc-emoji">⛽</span><span data-i18n="dc_services">SERVICIOS</span></button>
             <button class="dc-btn" id="btn-recenter-map">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
               <span>GPS</span>

@@ -169,6 +169,8 @@ window.CtI18n = (function () {
     itin_total: ['{km} km · llegada {eta}', '{km} km · arrival {eta}', '{km} km · arrivée {eta}', '{km} km · Ankunft {eta}', '{km} km · arrivo {eta}'],
     poimap_title: ['POI EN EL MAPA MIENTRAS CIRCULAS', 'POI ON THE MAP WHILE DRIVING', 'POI SUR LA CARTE EN ROULANT', 'POI AUF DER KARTE WÄHREND DER FAHRT', 'POI SULLA MAPPA DURANTE LA GUIDA'],
     poimap_note: ['Se cargan solos según avanzas (datos de OpenStreetMap). Toca un icono del mapa para ver su lista.', 'They load by themselves as you drive (OpenStreetMap data). Tap an icon on the map to see its list.', 'Ils se chargent en roulant (données OpenStreetMap). Touchez une icône pour voir la liste.', 'Sie laden während der Fahrt (OpenStreetMap). Symbol antippen für die Liste.', 'Si caricano durante la guida (dati OpenStreetMap). Tocca un’icona per la lista.'],
+    dc_overview: ['RUTA', 'ROUTE', 'ITINÉR.', 'ROUTE', 'PERCORSO'],
+    dc_services: ['SERVICIOS', 'SERVICES', 'SERVICES', 'SERVICE', 'SERVIZI'],
     myplaces: ['⭐ MIS SITIOS', '⭐ MY PLACES', '⭐ MES LIEUX', '⭐ MEINE ORTE', '⭐ I MIEI LUOGHI'],
     myplaces_note: ['Se guardan solo en este móvil. Añádelos con ☆ en resultados y lugares, o desde ¿Dónde estoy?', 'Stored only on this phone. Add them with ☆ in results and places, or from Where am I?', 'Enregistrés uniquement sur ce téléphone. Ajoutez-les avec ☆ ou depuis Où suis-je ?', 'Nur auf diesem Handy gespeichert. Mit ☆ oder über „Wo bin ich?“ hinzufügen.', 'Salvati solo su questo telefono. Aggiungili con ☆ o da Dove sono?'],
     myplaces_empty: ['Todavía no tienes sitios guardados.', 'No saved places yet.', 'Aucun lieu enregistré.', 'Noch keine gespeicherten Orte.', 'Nessun luogo salvato.'],

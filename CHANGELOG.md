@@ -2,6 +2,17 @@
 
 There is no 1.2.x release. Version codes: 1.1.0 = 2, 1.3.1 = 4, 1.4.0 = 5, 1.5.0 = 6, 1.6.0 = 7, 1.6.1 = 8, 1.6.2 = 9, 1.6.3 = 10, 1.6.4 = 11 (3 is unused). There is no separate 1.5.x build: the fixes labelled 1.5.1 in the source are part of 1.6.0.
 
+## 1.6.2 - right-hand button rail (2026-12)
+
+Release build in this repo: `versionCode 9`. Differences are against 1.6.1.
+
+### Added
+- **Button rail always visible on the right**, as in Google Maps or Waze: sound on/off (the icon shows 🔊 / 🔇), compass, zoom with AUTO lock, **ROUTE** (whole route on screen; the GPS button brings the map back) and **SERVICES** (truck fuel stations ahead on the route).
+- Landscape phones: MENU in the bottom-left corner, buttons in two short columns on the right; tablets in landscape get the rail in the middle of the right edge.
+
+### Changed
+- Portrait data box slightly wider with smaller digits so long values do not wrap.
+
 ## 1.6.1 - Overpass mirror, DGT data optional (2026-12)
 
 Release build in this repo: `versionCode 8`. Differences are against 1.6.0.

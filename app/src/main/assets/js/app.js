@@ -1666,6 +1666,7 @@ class CtApp {
     CtUtil.setText('nm-voice-sub', T(`voice_${window.ctAudio.voice}`));
     document.getElementById('nm-sound')?.classList.toggle('is-muted', muted);
     CtUtil.setText('mute-label', T(muted ? 'muted' : 'sound'));
+    CtUtil.setText('mute-icon', muted ? '🔇' : '🔊');
     document.getElementById('btn-toggle-mute')?.classList.toggle('is-muted', muted);
   }
 
@@ -1837,6 +1838,16 @@ class CtApp {
       } else { CtNative.requestGps(); this.toast(T('waiting_gps')); }
     };
     on('btn-recenter-map', 'click', recenter);
+
+    // right rail: whole route / services ahead (Google Maps "overview", Waze/iGO "along the route")
+    on('btn-overview', 'click', () => {
+      if (!this.routeLine) { this.toast(T('m_no_route')); return; }
+      this.closeAllPanels();
+      this.camera.release();
+      document.getElementById('btn-floating-recenter')?.classList.add('visible');
+      this.map.fitBounds(this.routeLine.getBounds(), { padding: [70, 70] });
+    });
+    on('btn-quick-services', 'click', () => this.openPois(this.route ? 'truckfuel' : (this.poiCat || 'truckfuel')));
     on('btn-floating-recenter', 'click', recenter);
 
     on('btn-gps-retry', 'click', () => { CtNative.requestGps(); this.toast(T('waiting_gps')); });
